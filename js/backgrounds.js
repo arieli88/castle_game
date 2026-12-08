@@ -1,6 +1,9 @@
 // Parallax backgrounds, platforms, ladders and decorations for each world.
 import { W, H, PLAT_H, mulberry32 } from './levels.js';
-import { OUT, TAU, rrect, starPath, shade, drawSeal } from './art.js';
+import { OUT, TAU, rrect, starPath, shade } from './art.js';
+
+const LOGO = new Image();
+LOGO.src = 'img/bar-ilan-logo.png';
 
 const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 function glowDot(ctx, x, y, r, color) {
@@ -82,7 +85,7 @@ export function makeWorld(key, L) {
     const skyline = Array.from({ length: 20 }, (_, i) => ({ x: i * 50, w: 40 + rng() * 30, h: 40 + rng() * 120 }));
     const buildings = [
       { x: 10, w: 170, h: 200, c: '#e9e1cf', type: 'block', ticker: true },
-      { x: 200, w: 120, h: 330, c: '#f4efe4', type: 'tower', sign: 'אוניברסיטת בר-אילן' },
+      { x: 200, w: 120, h: 330, c: '#f4efe4', type: 'tower' },
       { x: 345, w: 200, h: 170, c: '#d9cdb3', type: 'round', sign: ['מדעי המידע', 'ויישומי בינה מלאכותית'] },
       { x: 565, w: 150, h: 240, c: '#ece6da', type: 'block', sign: 'ספרייה' },
       { x: 735, w: 210, h: 190, c: '#dfd4bd', type: 'block' },
@@ -143,7 +146,10 @@ export function makeWorld(key, L) {
           }
         }
         const cx = b.x + b.w / 2;
-        if (b.type === 'tower') drawSeal(ctx, cx, top + 50, 34, t);
+        if (b.type === 'tower' && LOGO.complete && LOGO.naturalWidth) { // university logo on a lit sign
+          rrect(ctx, cx - 74, top + 22, 148, 62, 8); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = night ? '#ffd23f' : '#0b4a33'; ctx.lineWidth = 3; ctx.stroke();
+          ctx.drawImage(LOGO, cx - 68, top + 27, 136, 51);
+        }
         if (b.sign) {
           const lines = [].concat(b.sign);
           ctx.font = `700 ${b.type === 'block' ? 17 : 15}px Rubik, Arial`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = 'rtl';
@@ -244,7 +250,7 @@ export function makeWorld(key, L) {
   if (key === 'petah') {
     const stars = scatter(90, 0.15);
     const debris = Array.from({ length: 16 }, (_, i) => ({ a: rng() * TAU, r0: rng(), s: 0.04 + rng() * 0.05, w: 6 + rng() * 14, h: 4 + rng() * 8, c: ['#8b90ad', '#c9b49a', '#a3e635', '#7c3aed', '#ff5c7a', '#ffd23f'][i % 6] }));
-    const towers = Array.from({ length: 11 }, (_, i) => ({ x: i * 90 - 10 + rng() * 20, w: 56 + rng() * 30, h: 120 + rng() * 170, sign: i === 2 ? 'פתח תקווה' : i === 7 ? 'אם המושבות' : null }));
+    const towers = Array.from({ length: 11 }, (_, i) => ({ x: i * 90 - 10 + rng() * 20, w: 56 + rng() * 30, h: 120 + rng() * 170, sign: i === 7 ? 'אם המושבות' : null }));
     const flags = [0, 1, 2, 3, 4];
     world.drawBack = (ctx, camY, t) => {
       const g = ctx.createLinearGradient(0, 0, 0, H);
@@ -288,10 +294,29 @@ export function makeWorld(key, L) {
         }
         ctx.restore();
       });
-      // stadium of the made-up club, with floodlights and waving flags
+      // the big mall: glass front and lit letters
+      const mx = 300, mw = 270, mh = 120;
+      const mg = ctx.createLinearGradient(0, by - mh, 0, by); mg.addColorStop(0, '#1d4a6a'); mg.addColorStop(1, '#0f2a40');
+      ctx.fillStyle = mg; ctx.fillRect(mx, by - mh, mw, mh + 300);
+      ctx.strokeStyle = 'rgba(140,210,255,.35)'; ctx.lineWidth = 1.5; ctx.beginPath();
+      for (let x = mx + 18; x < mx + mw; x += 18) { ctx.moveTo(x, by - mh + 30); ctx.lineTo(x, by + 300); }
+      for (let y = by - mh + 52; y < by + 10; y += 24) { ctx.moveTo(mx, y); ctx.lineTo(mx + mw, y); }
+      ctx.stroke();
+      ctx.fillStyle = '#0a1622'; ctx.fillRect(mx - 6, by - mh - 6, mw + 12, 36);
+      ctx.font = '900 24px Rubik, Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = 'rtl';
+      ctx.save(); ctx.shadowColor = '#ffd23f'; ctx.shadowBlur = 12; ctx.fillStyle = '#fff6c8'; ctx.fillText('הקניון הגדול', mx + mw / 2, by - mh + 12); ctx.restore();
+      ctx.fillStyle = `rgba(255,220,140,${0.7 + Math.sin(t * 3) * 0.15})`; ctx.fillRect(mx + mw / 2 - 30, by - 50, 60, 50);
+      // welcome sign at the city entrance
+      const wx = 120, wy = by - 92;
+      ctx.fillStyle = '#6b7088'; ctx.fillRect(wx - 70, wy, 6, 120); ctx.fillRect(wx + 64, wy, 6, 120);
+      rrect(ctx, wx - 92, wy - 58, 184, 66, 10); ctx.fillStyle = '#0f6b3f'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.font = '700 15px Rubik, Arial'; ctx.fillText('ברוכים הבאים', wx, wy - 40);
+      ctx.font = '900 25px Rubik, Arial'; ctx.fillText('לפתח תקווה', wx, wy - 15);
+      for (const ox of [wx - 78, wx + 78]) { ctx.beginPath(); ctx.arc(ox, wy - 26, 7, 0, TAU); ctx.fillStyle = '#ff9f1c'; ctx.fill(); ctx.fillStyle = '#2f9e44'; ctx.fillRect(ox - 1, wy - 37, 5, 4); }
+      // stadium with floodlights; fans of two made-up teams (yellow-black, red-white)
       const sx = W - 170, sy = by - 40;
       ctx.beginPath(); ctx.moveTo(sx - 120, sy + 300); ctx.lineTo(sx - 110, sy - 40); ctx.quadraticCurveTo(sx, sy - 70, sx + 110, sy - 40); ctx.lineTo(sx + 120, sy + 300); ctx.closePath();
-      ctx.fillStyle = '#2b1f4a'; ctx.fill(); ctx.strokeStyle = '#a3e635'; ctx.lineWidth = 3; ctx.stroke();
+      ctx.fillStyle = '#2b1f4a'; ctx.fill(); ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 3; ctx.stroke();
       for (const fx of [sx - 115, sx + 115]) {
         ctx.fillStyle = '#3a3050'; ctx.fillRect(fx - 3, sy - 130, 6, 100);
         ctx.save(); ctx.globalCompositeOperation = 'lighter'; glowDot(ctx, fx, sy - 132, 60, 'rgba(230,255,200,.5)'); ctx.restore();
@@ -301,9 +326,10 @@ export function makeWorld(key, L) {
         const fx = sx - 80 + i * 40, fy = sy - 60, wv = Math.sin(t * 6 + i) * 5;
         ctx.fillStyle = '#ddd'; ctx.fillRect(fx, fy - 30, 2, 32);
         ctx.beginPath(); ctx.moveTo(fx + 2, fy - 30); ctx.quadraticCurveTo(fx + 12, fy - 34 + wv, fx + 24, fy - 28 + wv); ctx.lineTo(fx + 24, fy - 16 + wv); ctx.quadraticCurveTo(fx + 12, fy - 20 + wv, fx + 2, fy - 16); ctx.closePath();
-        ctx.fillStyle = i % 2 ? '#7c3aed' : '#a3e635'; ctx.fill();
+        const [ca, cb] = i % 2 ? ['#e0142f', '#fff'] : ['#ffd23f', '#111'];
+        ctx.save(); ctx.clip(); ctx.fillStyle = ca; ctx.fillRect(fx, fy - 40, 26, 40); ctx.fillStyle = cb; ctx.fillRect(fx, fy - 23 + wv, 26, 20); ctx.restore();
       });
-      ctx.font = '800 14px Rubik, Arial'; ctx.textAlign = 'center'; ctx.direction = 'rtl'; ctx.fillStyle = '#a3e635'; ctx.fillText('אצטדיון כוכבי החור השחור', sx, sy - 6);
+      ctx.font = '800 14px Rubik, Arial'; ctx.textAlign = 'center'; ctx.direction = 'rtl'; ctx.fillStyle = '#ffd23f'; ctx.fillText('אצטדיון החור השחור', sx, sy - 6);
       // road
       const ry = H + 5 + par(camY, 0.36);
       ctx.fillStyle = '#26222f'; ctx.fillRect(0, ry - 40, W, 500);

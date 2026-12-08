@@ -4,16 +4,16 @@ const START_X = 250; // clear of the phone d-pad in the bottom-left corner
 
 export const LEVELS = [
   { key: 'campus', name: 'קמפוס בר-אילן', rows: 7, seed: 12, gapChance: 0.3, floats: 2, walkerChance: 0.8, walker: ['exam', 'lecturer'], flyers: 3, flyer: 'clock',
-    boss: 'prof', bossName: "פרופ' דדליין", bossHp: 20, hazard: 'book', throwEvery: 2.8, hazardSpeed: 155, papers: true, powers: ['coffee', 'rapid', 'heart', 'shield'],
+    boss: 'prof', bossName: "פרופ' דדליין", bossHp: 20, hazard: 'book', throwEvery: 3.6, hazardSpeed: 135, papers: true, powers: ['coffee', 'rapid', 'heart', 'shield'],
     tip: "פרופ' דדליין זורק ספרים, מרצים זורקים מבחנים, והשעון מתקתק עד המבחן!" },
   { key: 'night', name: 'בר-אילן בלילה', rows: 8, seed: 31, gapChance: 0.3, floats: 2, walkerChance: 0.85, walker: ['zombie', 'jack'], flyers: 5, flyer: ['ghost', 'bat'],
-    boss: 'pumpking', bossName: 'מלך הדלעות', bossHp: 28, hazard: 'pumpkin', throwEvery: 2.5, hazardSpeed: 170, rain: 'spider', rainEvery: [0.7, 1.3], powers: ['shield', 'spread', 'heart', 'rapid'],
-    tip: 'ערפל בקמפוס… זומבים של שבוע מבחנים, עכבישים מהתקרה, ומלך הדלעות מחכה למעלה!' },
+    boss: 'nightlec', bossName: 'ד״ר כזה-מן', bossHp: 28, hazard: 'pumpkin', throwEvery: 3.2, hazardSpeed: 150, rain: 'spider', rainEvery: [1.2, 2.0], powers: ['shield', 'spread', 'heart', 'rapid'],
+    tip: 'ערפל בקמפוס… זומבים של שבוע מבחנים, עכבישים מהתקרה, וד״ר כזה-מן מחכה למעלה עם המקל!' },
   { key: 'petah', name: 'פתח תקווה – החור השחור', rows: 8, seed: 44, gapChance: 0.35, floats: 3, walkerChance: 0.85, walker: 'fan', flyers: 5, flyer: 'pigeon',
-    boss: 'blackhole', bossName: 'החור השחור', bossHp: 34, hazard: 'ball', throwEvery: 2.3, hazardSpeed: 180, rain: 'cup', rainEvery: [0.5, 1.0], pull: true, powers: ['shield', 'spread', 'heart', 'rapid', 'coffee'],
-    tip: 'פתח תקווה נבלעת! אוהדי "כוכבי החור השחור" זורקים כוסות, והחור מושך אליו!' },
+    boss: 'blackhole', bossName: 'החור השחור', bossHp: 34, hazard: 'ball', throwEvery: 3.0, hazardSpeed: 160, rain: 'cup', rainEvery: [1.0, 1.7], pull: true, powers: ['shield', 'spread', 'heart', 'rapid', 'coffee'],
+    tip: 'פתח תקווה נבלעת! אוהדים בצהוב-שחור ובאדום-לבן זורקים כוסות, והחור מושך אליו!' },
   { key: 'castle', name: 'חומות הטירה', rows: 9, seed: 5, gapChance: 0.35, floats: 2, walkerChance: 0.75, walker: 'knight', flyers: 5, flyer: 'ghost',
-    boss: 'wizard', bossName: 'המכשף האפל', bossHp: 40, hazard: 'barrel', throwEvery: 2.2, hazardSpeed: 185, fireballs: true, final: true, powers: ['spread', 'shield', 'heart', 'rapid', 'heart'],
+    boss: 'wizard', bossName: 'המכשף האפל', bossHp: 40, hazard: 'barrel', throwEvery: 2.8, hazardSpeed: 165, fireballs: true, final: true, powers: ['spread', 'shield', 'heart', 'rapid', 'heart'],
     tip: 'המכשף האפל כלא את {who} ואת הדיפלומה שלך בראש הטירה!' },
 ];
 
