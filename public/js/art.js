@@ -157,6 +157,10 @@ function drawArm(ctx, sh, ua, fa, c, front, o) {
     starPath(ctx, tip[0], tip[1], o.shooting ? 6 : 4.5, 2, 5, (o.t || 0) * 4);
     fs(ctx, c.wand, 1.4);
   }
+  if (front && c.pointer) { // teacher's pointer stick
+    const tip = seg(hand, fa, 44);
+    limb(ctx, [hand, tip], 2.6, '#8a5a30'); circ(ctx, tip[0], tip[1], 2.6); fs(ctx, '#e0142f', 1);
+  }
   circ(ctx, hand[0], hand[1], 4.3); fs(ctx, front ? c.skin : shade(c.skin, -0.15), 2);
 }
 function drawTorso(ctx, hip, sh, c, t) {
@@ -337,21 +341,6 @@ export function drawDiploma(ctx, x, y, t, s = 1) {
   starPath(ctx, 0, 0, 7, 3.4, 8); fs(ctx, '#ffd23f', 1.5);
   ctx.restore();
 }
-// original seal for the campus (not the university's official logo)
-export function drawSeal(ctx, x, y, r, t) {
-  ctx.save(); ctx.translate(x, y);
-  circ(ctx, 0, 0, r); fs(ctx, '#0d4f8b', 3);
-  circ(ctx, 0, 0, r - 5); ctx.lineWidth = 2; ctx.strokeStyle = '#ffd23f'; ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(-r * 0.5, -r * 0.08); ctx.quadraticCurveTo(-r * 0.25, -r * 0.28, 0, -r * 0.12); ctx.quadraticCurveTo(r * 0.25, -r * 0.28, r * 0.5, -r * 0.08);
-  ctx.lineTo(r * 0.5, r * 0.2); ctx.quadraticCurveTo(r * 0.25, r * 0.04, 0, r * 0.2); ctx.quadraticCurveTo(-r * 0.25, r * 0.04, -r * 0.5, r * 0.2); ctx.closePath();
-  fs(ctx, '#fffbe8', 1.6);
-  ctx.beginPath(); ctx.moveTo(0, -r * 0.12); ctx.lineTo(0, r * 0.2); ctx.stroke();
-  starPath(ctx, 0, -r * 0.5, r * 0.2, r * 0.09, 6, t * 0.5); fs(ctx, '#ffd23f', 1.2);
-  ctx.fillStyle = '#fff'; ctx.font = `800 ${Math.round(r * 0.3)}px Rubik, Arial`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = 'rtl';
-  ctx.fillText('בר-אילן', 0, r * 0.52);
-  ctx.restore();
-}
-
 export const LECTURERS = [
   { skin: '#e8b996', hair: '#b9b9c6', hairStyle: 'short', top: '#7a5a3c', pants: '#4a4f5c', shoes: '#2a1a12', eye: '#3a4a6a', outfit: 'jacket', glasses: true, tie: '#2952d9' },
   { skin: '#d9a27c', hair: '#2a1a2e', hairStyle: 'long', top: '#2f6f6a', pants: '#33354a', shoes: '#5b2a2a', eye: '#4a2a1a', outfit: 'jacket', glasses: true, tie: '#ff3e8a' },
@@ -854,40 +843,33 @@ export function drawSpider(ctx, x, y, top, t) {
   ctx.fillStyle = '#ff8a1f'; ctx.beginPath(); ctx.moveTo(-3, 4); ctx.lineTo(0, 9); ctx.lineTo(3, 4); ctx.fill();
   ctx.restore();
 }
-export function drawWisp(ctx, x, y, t) {
-  glow(ctx, x, y, 22, 'rgba(110,255,120,1)', 0.8);
-  ctx.beginPath(); ctx.moveTo(x - 6, y + 2); ctx.quadraticCurveTo(x + Math.sin(t * 20) * 4, y - 16, x + 6, y + 2); ctx.quadraticCurveTo(x, y + 9, x - 6, y + 2);
-  ctx.fillStyle = '#c8ffb0'; ctx.fill();
-}
 export function drawPumpkinBall(ctx, x, y, r, rot, t) { ctx.save(); ctx.translate(x, y); ctx.rotate(rot); pumpkin(ctx, 0, 0, r * 1.05, r * 0.92, t); ctx.restore(); }
-export function drawPumpKing(ctx, x, y, face, t, k) {
-  ctx.save(); ctx.translate(x, y); ctx.scale(face, 1);
-  const sw = Math.sin(t * 2) * 4;
-  glow(ctx, 0, -120, 120, 'rgba(255,110,20,1)', 0.25);
-  ctx.beginPath(); ctx.moveTo(-22, -130); ctx.lineTo(22, -130); ctx.quadraticCurveTo(40, -60, 46, -4);
-  for (let i = 0; i <= 8; i++) ctx.lineTo(46 - i * 11.5, (i % 2 ? -18 : 0) + Math.sin(t * 5 + i) * 4);
-  ctx.quadraticCurveTo(-40, -60, -22, -130); ctx.closePath();
-  const g = ctx.createLinearGradient(0, -130, 0, 0); g.addColorStop(0, '#4b2272'); g.addColorStop(1, '#12061f'); fs(ctx, g, 3);
-  ctx.strokeStyle = '#c9a15a'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-31, -72); ctx.lineTo(31, -72); ctx.stroke();
-  const tuft = (hx, hy) => { ctx.strokeStyle = '#e6c35c'; ctx.lineWidth = 2; ctx.beginPath(); for (let i = -2; i <= 2; i++) { ctx.moveTo(hx, hy); ctx.lineTo(hx + i * 3, hy + 12); } ctx.stroke(); };
-  limb(ctx, [[-18, -122], [-40, -98], [-52, -80]], 10, '#3d1a5c'); tuft(-52, -80);
-  pumpkin(ctx, sw * 0.3, -162, 40, 34, t);
-  ctx.save(); ctx.translate(sw * 0.3 - 4, -192); ctx.rotate(-0.15);
-  ell(ctx, 0, 0, 46, 9); fs(ctx, '#22102f', 2.4);
-  ctx.beginPath(); ctx.moveTo(-24, -2); ctx.quadraticCurveTo(-8, -50, 12, -72); ctx.quadraticCurveTo(22, -76, 30, -60); ctx.quadraticCurveTo(18, -50, 24, -2); ctx.closePath(); fs(ctx, '#2d1540', 2.4);
-  ctx.fillStyle = '#ff8a1f'; ctx.fillRect(-22, -12, 45, 7);
-  ctx.restore();
-  const ua = throwArm(k), sh = [16, -120], el = seg(sh, ua * 0.8 + 0.3, 28), hd = seg(el, ua * 0.8 + 0.9, 24);
-  limb(ctx, [sh, el, hd], 11, '#4b2272'); tuft(hd[0], hd[1]);
-  if (k > 0 && k < 0.6) pumpkin(ctx, hd[0], hd[1] - 8, 12, 10, t);
+// night boss: a lecturer with a pointer stick ("כזה מן…")
+const NIGHT_LEC = { skin: '#e9b48d', hair: '#2a1a2e', hairStyle: 'long', top: '#5b2a86', pants: '#2b2a40', skirt: '#3a1a5c', shoes: '#1a1020', eye: '#4a2a1a', outfit: 'jacket', glasses: true, tie: '#ff8a1f', pointer: true };
+export function drawNightLec(ctx, x, y, face, t, k) {
+  glow(ctx, x, y - 95, 110, 'rgba(160,90,255,1)', 0.3);
+  const P = heroPose('idle', 0, t);
+  if (k > 0) { P.fu = throwArm(k); P.ff = P.fu + 0.3; }
+  else { P.fu = 1.45 + Math.sin(t * 2.2) * 0.35; P.ff = P.fu + 0.15; } // points the stick at the class
+  P.bu = -0.3; P.bf = 0.9;
+  drawPerson(ctx, x, y, face, NIGHT_LEC, P, { t, s: 1.9, expression: k > 0 ? 'focus' : 'happy', blink: t % 3.1 < 0.12 });
+}
+// binary numbers the bosses shoot: 110 (6), 111 (7), 1000011 (67)
+export function drawBinary(ctx, x, y, txt, t) {
+  ctx.save();
+  ctx.font = '800 15px "Courier New", monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = 'ltr';
+  const w = ctx.measureText(txt).width + 12;
+  glow(ctx, x, y, w * 0.8, 'rgba(34,228,255,1)', 0.45);
+  rrect(ctx, x - w / 2, y - 11, w, 22, 8); ctx.fillStyle = 'rgba(6,20,40,.85)'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#22e4ff'; ctx.stroke();
+  ctx.fillStyle = `hsl(${150 + Math.sin(t * 10) * 20},100%,70%)`; ctx.fillText(txt, x, y + 1);
   ctx.restore();
 }
 
 // ---------- Petah Tikva (black hole) ----------
-// made-up club "כוכבי החור השחור": lime & purple, not a real team
+// fans of two made-up teams (colours only, no real club names or badges): yellow-black and red-white
 const FANS = [
-  { skin: '#e2a77f', hair: '#1d1410', hairStyle: 'short', top: '#a3e635', pants: '#2b2a40', shoes: '#fff', eye: '#3a2a1a', outfit: 'hoodie', scarf: '#7c3aed' },
-  { skin: '#c98c66', hair: '#3b2314', hairStyle: 'spiky', top: '#7c3aed', pants: '#1f2937', shoes: '#a3e635', eye: '#2a1a0a', outfit: 'hoodie', scarf: '#a3e635' },
+  { skin: '#e2a77f', hair: '#1d1410', hairStyle: 'short', top: '#ffd23f', pants: '#111', shoes: '#fff', eye: '#3a2a1a', outfit: 'hoodie', scarf: '#111' },
+  { skin: '#c98c66', hair: '#3b2314', hairStyle: 'spiky', top: '#e0142f', pants: '#f4f4f4', shoes: '#e0142f', eye: '#2a1a0a', outfit: 'hoodie', scarf: '#fff' },
 ];
 export function drawFan(ctx, x, y, face, t, v = 0, throwing = false) {
   const P = heroPose('run', t * 6, t, throwing);
@@ -951,4 +933,4 @@ export function drawBlackHole(ctx, x, y, face, t, k) {
 }
 
 export const ENEMY_DRAW = { goblin: drawGoblin, exam: drawExamMonster, lecturer: drawLecturer, beetle: drawBeetle, knight: drawKnight, wasp: drawWasp, clock: drawClock, bat: drawBat, ghost: drawGhost, jack: drawJack, zombie: drawZombie, fan: drawFan, pigeon: drawPigeon };
-export const BOSS_DRAW = { troll: drawTroll, prof: drawProf, golem: drawGolem, wizard: drawWizard, pumpking: drawPumpKing, blackhole: drawBlackHole };
+export const BOSS_DRAW = { troll: drawTroll, prof: drawProf, golem: drawGolem, wizard: drawWizard, nightlec: drawNightLec, blackhole: drawBlackHole };
