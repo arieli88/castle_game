@@ -100,18 +100,21 @@ muteBtn.addEventListener('click', () => { initAudio(); toggleMute(); syncMute();
 $('#btn-pause').addEventListener('click', (e) => { game.setPaused(true); e.currentTarget.blur(); });
 $('#resume').addEventListener('click', () => game.setPaused(false));
 $('#quit').addEventListener('click', () => { game.quit(); $('#pause').hidden = true; show('start'); playMusic('menu'); });
-// cheats: hold = (or +) together with -, then press 1-4 to jump to that level, or 0 for god mode
-const held = new Set();
-const PLUS = ['Equal', 'NumpadAdd'], MINUS = ['Minus', 'NumpadSubtract'];
+// cheats: press = (or +) and - (together or one after the other), then within 2 s a top-row digit:
+// 1-4 jumps to that level, 0 toggles god mode. Key repeat keeps held keys fresh.
+const cheatT = { plus: -1e9, minus: -1e9 };
 addEventListener('keydown', (e) => {
-  held.add(e.code);
-  if (!game.running || e.repeat || !PLUS.some((k) => held.has(k)) || !MINUS.some((k) => held.has(k))) return;
-  const d = /^(?:Digit|Numpad)(\d)$/.exec(e.code)?.[1];
+  const now = performance.now();
+  // e.code is the key's position, e.key the character: check both so any layout or keyboard works
+  if (e.code === 'Equal' || e.code === 'NumpadAdd' || e.key === '=' || e.key === '+') cheatT.plus = now;
+  else if (e.code === 'Minus' || e.code === 'NumpadSubtract' || e.key === '-') cheatT.minus = now;
+  if (!game.running || e.repeat || now - cheatT.plus > 2000 || now - cheatT.minus > 2000) return;
+  const d = /^(?:Digit|Numpad)(\d)$/.exec(e.code)?.[1] ?? (/^\d$/.test(e.key) ? e.key : null);
+  if (!d) return;
+  cheatT.plus = cheatT.minus = -1e9;
   if (d === '0') game.toggleGod();
   else if (d >= '1' && d <= '4') game.skipTo(Number(d) - 1);
 });
-addEventListener('keyup', (e) => held.delete(e.code));
-addEventListener('blur', () => held.clear());
 document.addEventListener('visibilitychange', () => { if (document.hidden && game.running) game.setPaused(true); });
 
 // ---------- results ----------
