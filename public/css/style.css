@@ -148,6 +148,25 @@ body.playing.touch #touch { display: block; }
   body.playing #rotate { display: grid; position: fixed; inset: 0; z-index: 20; place-items: center; background: var(--night); text-align: center; font: 700 22px var(--body); }
   #rotate span { font-size: 64px; }
 }
+/* shorter screens: tighten the opening screen so it fits without scrolling */
+@media (max-height: 780px) {
+  .panel { padding: 18px 22px 14px; }
+  .logo span { font-size: clamp(40px, 8vh, 64px); } .logo span + span { font-size: clamp(32px, 6.5vh, 52px); }
+  .logo em { margin-top: 6px; font-size: clamp(16px, 3vh, 22px); }
+  .lead { font-size: 15px; line-height: 1.45; margin: 4px auto 10px; max-width: none; }
+  .worlds { gap: 6px; margin-bottom: 10px; } .worlds span { font-size: 12.5px; padding: 3px 9px; }
+  .how { gap: 6px; } .how b { font-size: 14px; } .how span { font-size: 12.5px; }
+  .btn { padding: 9px 22px; font-size: 19px; }
+  .how { margin-bottom: 10px; } .how div { padding: 6px 10px; }
+  .fine { margin-top: 6px; } .credit { margin-top: 2px; }
+}
+@media (max-width: 520px) {
+  .bsd { top: 8px; right: 14px; font-size: 12px; }
+  .lead { font-size: 14px; }
+  .screen { padding-inline: 10px; }
+  .panel { padding: 16px 14px 12px; }
+  .hero-panel .row { flex-wrap: nowrap; gap: 8px; } .hero-panel .row .btn { flex: 1; padding: 10px 8px; font-size: 18px; }
+}
 @media (max-height: 500px) {
   .panel { padding: 16px; } .lead { display: none; } .how { display: none; }
   .logo span { font-size: 44px; } .logo span + span { font-size: 34px; }
