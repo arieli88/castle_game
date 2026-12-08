@@ -107,7 +107,8 @@ export function heroPose(state, phase, t, shooting = false) {
     const h = Math.abs(Math.sin(t * 7));
     P.fu = 2.7; P.ff = 3.0; P.bu = -2.7; P.bf = -3.0; P.bob = -h * 4;
   }
-  if (shooting && state !== 'climb') { P.fu = 1.5; P.ff = 1.6; }
+  if (shooting === 'up' && state !== 'climb') { P.fu = 2.95; P.ff = 3.05; }
+  else if (shooting && state !== 'climb') { P.fu = 1.5; P.ff = 1.6; }
   return P;
 }
 
@@ -180,6 +181,12 @@ function drawTorso(ctx, hip, sh, c, t) {
       ctx.lineWidth = 3.2; ctx.strokeStyle = shade(c.backpack, -0.3); ctx.stroke();
     }
     ctx.fillStyle = shade(c.pants, -0.3); ctx.fillRect(hx - 9, hy - 1, 19, 3.5);
+  } else if (c.outfit === 'jacket') {
+    ctx.beginPath(); ctx.moveTo(sx - 4, sy - 2); ctx.lineTo(sx + 7, sy - 2); ctx.lineTo(sx + 2, sy + 15); ctx.closePath(); fs(ctx, '#ffffff', 1.4);
+    ctx.beginPath(); ctx.moveTo(sx + 1.5, sy - 1); ctx.lineTo(sx + 4, sy + 4); ctx.lineTo(sx + 3, sy + 16); ctx.lineTo(sx + 1, sy + 4); ctx.closePath(); fs(ctx, c.tie || '#d7263d', 1.2);
+    ctx.strokeStyle = shade(c.top, -0.4); ctx.lineWidth = 1.6; ctx.beginPath();
+    ctx.moveTo(sx - 5, sy - 1); ctx.lineTo(sx - 1, sy + 16); ctx.lineTo(hx - 2, hy); ctx.moveTo(sx + 8, sy - 1); ctx.lineTo(sx + 5, sy + 16); ctx.stroke();
+    ctx.fillStyle = shade(c.pants, -0.3); ctx.fillRect(hx - 9, hy - 1, 19, 3);
   } else if (c.outfit === 'tunic') {
     ctx.beginPath(); ctx.moveTo(hx - 10, hy - 2); ctx.lineTo(hx + 11, hy - 2); ctx.lineTo(hx + 14, hy + 9); ctx.lineTo(hx - 13, hy + 9); ctx.closePath();
     fs(ctx, shade(c.top, -0.1), 2);
@@ -299,8 +306,58 @@ function drawHead(ctx, x, y, c, o) {
     ctx.closePath(); ctx.fillStyle = '#7a1f2b'; ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#fff'; ctx.fillRect(x + 6.5, y + 6.6, 5, 1.4);
   }
+  if (c.glasses) {
+    ctx.lineWidth = 1.7; ctx.strokeStyle = OUT; ctx.fillStyle = 'rgba(190,230,255,.35)';
+    circ(ctx, x + 5, y - 2, 5); ctx.fill(); ctx.stroke();
+    circ(ctx, x + 11.6, y - 2, 3.6); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x + 10, y - 3); ctx.lineTo(x + 8, y - 3); ctx.moveTo(x, y - 2); ctx.lineTo(x - 4, y - 1); ctx.stroke();
+  }
   drawHair(ctx, x, y, c, t, true, o.speed || 0);
   if (c.crown) drawCrown(ctx, x + 1, y, c.crown, t);
+  if (o.gradCap) drawGradCap(ctx, x + 1, y - 13, 1, -0.12);
+}
+
+export function drawGradCap(ctx, x, y, s = 1, rot = 0) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(s, s);
+  rrect(ctx, -9, -2, 18, 8, 2); fs(ctx, '#1b1530', 2);
+  ctx.beginPath(); ctx.moveTo(-19, -3); ctx.lineTo(0, -10); ctx.lineTo(19, -3); ctx.lineTo(0, 4); ctx.closePath(); fs(ctx, '#2a2145', 2);
+  circ(ctx, 0, -3, 1.8); ctx.fillStyle = '#ffd23f'; ctx.fill();
+  ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(0, -3); ctx.lineTo(13, 0); ctx.lineTo(14, 9); ctx.stroke();
+  ctx.fillStyle = '#ffd23f'; ctx.fillRect(12.5, 8, 3, 5);
+  ctx.restore();
+}
+export function drawDiploma(ctx, x, y, t, s = 1) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(Math.sin(t * 2) * 0.08); ctx.scale(s, s);
+  glow(ctx, 0, 0, 60, `hsla(${(t * 80) % 360},100%,65%,1)`, 0.55);
+  rrect(ctx, -26, -9, 52, 18, 9); const g = ctx.createLinearGradient(0, -9, 0, 9);
+  g.addColorStop(0, '#fffbe8'); g.addColorStop(1, '#e8dcb5'); fs(ctx, g, 2.2);
+  ell(ctx, -26, 0, 4, 9); fs(ctx, '#f3e8c6', 1.8); ell(ctx, 26, 0, 4, 9); fs(ctx, '#f3e8c6', 1.8);
+  ctx.fillStyle = '#d7263d'; ctx.fillRect(-4, -9.5, 8, 19);
+  ctx.beginPath(); ctx.moveTo(-2, 8); ctx.lineTo(-7, 20); ctx.lineTo(-2, 17); ctx.lineTo(1, 21); ctx.lineTo(2, 8); ctx.fill();
+  starPath(ctx, 0, 0, 7, 3.4, 8); fs(ctx, '#ffd23f', 1.5);
+  ctx.restore();
+}
+// original seal for the campus (not the university's official logo)
+export function drawSeal(ctx, x, y, r, t) {
+  ctx.save(); ctx.translate(x, y);
+  circ(ctx, 0, 0, r); fs(ctx, '#0d4f8b', 3);
+  circ(ctx, 0, 0, r - 5); ctx.lineWidth = 2; ctx.strokeStyle = '#ffd23f'; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-r * 0.5, -r * 0.08); ctx.quadraticCurveTo(-r * 0.25, -r * 0.28, 0, -r * 0.12); ctx.quadraticCurveTo(r * 0.25, -r * 0.28, r * 0.5, -r * 0.08);
+  ctx.lineTo(r * 0.5, r * 0.2); ctx.quadraticCurveTo(r * 0.25, r * 0.04, 0, r * 0.2); ctx.quadraticCurveTo(-r * 0.25, r * 0.04, -r * 0.5, r * 0.2); ctx.closePath();
+  fs(ctx, '#fffbe8', 1.6);
+  ctx.beginPath(); ctx.moveTo(0, -r * 0.12); ctx.lineTo(0, r * 0.2); ctx.stroke();
+  starPath(ctx, 0, -r * 0.5, r * 0.2, r * 0.09, 6, t * 0.5); fs(ctx, '#ffd23f', 1.2);
+  ctx.fillStyle = '#fff'; ctx.font = `800 ${Math.round(r * 0.3)}px Rubik, Arial`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = 'rtl';
+  ctx.fillText('בר-אילן', 0, r * 0.52);
+  ctx.restore();
+}
+
+export const LECTURERS = [
+  { skin: '#e8b996', hair: '#b9b9c6', hairStyle: 'short', top: '#7a5a3c', pants: '#4a4f5c', shoes: '#2a1a12', eye: '#3a4a6a', outfit: 'jacket', glasses: true, tie: '#2952d9' },
+  { skin: '#d9a27c', hair: '#2a1a2e', hairStyle: 'long', top: '#2f6f6a', pants: '#33354a', shoes: '#5b2a2a', eye: '#4a2a1a', outfit: 'jacket', glasses: true, tie: '#ff3e8a' },
+];
+export function drawLecturer(ctx, x, y, face, t, v = 0, throwing = false) {
+  drawPerson(ctx, x, y, face, LECTURERS[v % 2], heroPose('run', t * 6, t, throwing), { t, s: 0.92, speed: 60, expression: 'focus' });
 }
 
 export function drawPerson(ctx, x, y, face, c, P, o = {}) {
@@ -755,5 +812,5 @@ export function drawCage(ctx, x, y, open) {
   ctx.restore();
 }
 
-export const ENEMY_DRAW = { goblin: drawGoblin, exam: drawExamMonster, beetle: drawBeetle, knight: drawKnight, wasp: drawWasp, clock: drawClock, bat: drawBat, ghost: drawGhost };
+export const ENEMY_DRAW = { goblin: drawGoblin, exam: drawExamMonster, lecturer: drawLecturer, beetle: drawBeetle, knight: drawKnight, wasp: drawWasp, clock: drawClock, bat: drawBat, ghost: drawGhost };
 export const BOSS_DRAW = { troll: drawTroll, prof: drawProf, golem: drawGolem, wizard: drawWizard };

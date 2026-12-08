@@ -106,7 +106,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && gam
 async function onEnd({ win, score, level, hero }) {
   show('over');
   playMusic('menu');
-  $('#over-title').textContent = win ? `ניצחון! הצלתם את ${RESCUE_NAME[prefs.rescue]}` : `נגמרו החיים בשלב ${level}`;
+  $('#over-title').textContent = win ? `קיבלתם את הדיפלומה! 🎓 והצלתם את ${RESCUE_NAME[prefs.rescue]}` : `נגמרו החיים בשלב ${level}`;
   $('#over-score').textContent = score.toLocaleString('en-US');
   const status = $('#over-status');
   status.textContent = 'שומרים את התוצאה…';

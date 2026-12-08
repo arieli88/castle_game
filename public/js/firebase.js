@@ -2,7 +2,7 @@
 // Without a real config the same API works on localStorage, so the game is playable offline.
 import { firebaseConfig } from './firebase-config.js';
 
-const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
+const SDK = 'https://www.gstatic.com/firebasejs/13.4.0/';
 export const online = !!firebaseConfig.apiKey && !firebaseConfig.apiKey.startsWith('YOUR_');
 const LOCAL_KEY = 'castle-scores';
 let fb = null;

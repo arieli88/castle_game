@@ -13,7 +13,7 @@ const midBox = (x, y, w, h) => ({ x1: x - w / 2, x2: x + w / 2, y1: y - h / 2, y
 const inBox = (x, y, b, m = 0) => x > b.x1 - m && x < b.x2 + m && y > b.y1 - m && y < b.y2 + m;
 
 const ENEMY = {
-  goblin: { w: 34, h: 50, hp: 2, speed: 55 }, exam: { w: 32, h: 54, hp: 2, speed: 72 }, beetle: { w: 46, h: 34, hp: 3, speed: 45 }, knight: { w: 30, h: 82, hp: 4, speed: 60 },
+  goblin: { w: 34, h: 50, hp: 2, speed: 55 }, exam: { w: 32, h: 54, hp: 2, speed: 72 }, lecturer: { w: 30, h: 84, hp: 3, speed: 48 }, beetle: { w: 46, h: 34, hp: 3, speed: 45 }, knight: { w: 30, h: 82, hp: 4, speed: 60 },
   wasp: { w: 34, h: 24, hp: 1 }, clock: { w: 38, h: 36, hp: 1 }, bat: { w: 42, h: 24, hp: 1 }, ghost: { w: 32, h: 36, hp: 2 },
 };
 const HAZ = { boulder: { r: 18, hp: 2, bounce: 0 }, book: { r: 13, hp: 1, bounce: 0.5 }, crystal: { r: 15, hp: 2, bounce: 0 }, barrel: { r: 17, hp: 3, bounce: 0 } };
@@ -27,6 +27,8 @@ const TAUNTS = {
   golem: ['קררררק…', 'רוּוּם…', 'קריסטלים!'],
   wizard: ['חה חה חה!', 'לעולם לא תגיעו!', 'הכלוב שלי!'],
 };
+const LECTURER_LINES = ['מי שלא הגיש – נכשל!', 'זה יהיה במבחן!', 'נוכחות חובה!', 'תפתחו את ה-Python', 'בוחן פתע!', 'איפה הפרויקט ב-AI?'];
+const EXAM_TIME = 90;
 const POWER_TEXT = { spread: 'יריה משולשת!', rapid: 'יריה מהירה!', shield: 'מגן!', heart: 'חיים נוספים!', coffee: 'קפה! מהירות!' };
 export const RESCUE_NAME = { princess: 'הנסיכה', prince: 'הנסיך' };
 
@@ -81,7 +83,7 @@ export class Game {
     this.gems = L.gems.map((g) => ({ ...g }));
     this.powerups = L.powerups.map((p) => ({ ...p }));
     this.enemies = [
-      ...L.walkers.map((w) => ({ ...w, kind: 'walker', dir: Math.random() < 0.5 ? 1 : -1, hp: ENEMY[w.type].hp, flash: 0, t: Math.random() * 5 })),
+      ...L.walkers.map((w) => ({ ...w, kind: 'walker', dir: Math.random() < 0.5 ? 1 : -1, hp: ENEMY[w.type].hp, flash: 0, t: Math.random() * 5, v: Math.floor(Math.random() * 2), shootCd: rand(1.5, 3), throwT: 0, sayT: 0 })),
       ...L.flyers.map((f) => ({ ...f, kind: 'flyer', y: f.y0, yOff: 0, dir: Math.random() < 0.5 ? 1 : -1, hp: ENEMY[f.type].hp, flash: 0, t: f.ph, x1: 60, x2: W - 60, swoop: 0, swoopCd: rand(1, 4) })),
     ];
     this.hazards = []; this.bullets = []; this.shots = []; this.papers = []; this.stalas = []; this.parts = []; this.texts = [];
@@ -91,6 +93,7 @@ export class Game {
     this.cam = { y: L.height - H }; this.shake = 0;
     this.state = 'intro'; this.stateT = 0; this.levelTime = 0; this.bonus = 0;
     this.paperT = 1.2; this.stalaT = 3;
+    this.examT = L.def.papers ? EXAM_TIME : 0; this.diploma = null;
     playMusic(L.def.key);
   }
   finish(win) {
@@ -126,6 +129,7 @@ export class Game {
       const c = this.cage, tx = p.x - c.face * 46;
       c.rx += clamp(tx - c.rx, -120 * dt, 120 * dt);
       if (Math.random() < 0.35) this.burst(rand(60, W - 60), this.cam.y + rand(40, 260), 1, ['#ff3e6c', '#ff9ec7'], 60, { type: 'heart', g: -40, life: 2 });
+      if (Math.random() < 0.25) this.burst(rand(40, W - 40), this.cam.y - 20, 1, ['#2a2145'], 40, { type: 'cap', g: 160, life: 3.5 });
       if (this.stateT % 0.6 < dt) this.firework(rand(120, W - 120), this.cam.y + rand(60, 220));
       if (this.stateT > 5.5) this.finish(true);
     }
@@ -171,7 +175,8 @@ export class Game {
       p.vx = p.vx < target ? Math.min(target, p.vx + acc * dt) : Math.max(target, p.vx - acc * dt);
       if (dir) p.face = dir;
       const lad = this.ladderAt(p.x, p.y);
-      if (lad && ((I.up && p.y > lad.top + 1) || (I.down && p.onGround && Math.abs(p.y - lad.top) < 3))) {
+      // up + fire means "aim up", so it doesn't grab a ladder
+      if (lad && ((I.up && !I.fire && p.y > lad.top + 1) || (I.down && p.onGround && Math.abs(p.y - lad.top) < 3))) {
         p.climbing = lad; p.x = lad.x; p.vx = 0; p.vy = 0; p.onGround = false;
         if (I.down) p.y += 3;
         p.state = 'climb';
@@ -200,9 +205,11 @@ export class Game {
   shoot() {
     const p = this.p;
     p.cool = p.power.rapid > 0 ? 0.1 : 0.22; p.shootT = 0.16;
-    const x = p.x + p.face * 40, y = p.y - 53;
+    p.aimUp = this.in.up;
+    const x = p.x + p.face * (p.aimUp ? 9 : 40), y = p.y - (p.aimUp ? 94 : 53);
+    const base = p.aimUp ? -Math.PI / 2 : p.face > 0 ? 0 : Math.PI;
     const angs = p.power.spread > 0 ? [-0.2, 0, 0.2] : [0];
-    angs.forEach((a) => this.bullets.push({ x, y, vx: Math.cos(a) * 820 * p.face, vy: Math.sin(a) * 820, life: 0.9, hue: (this.t * 300) % 360 }));
+    angs.forEach((a) => this.bullets.push({ x, y, vx: Math.cos(base + a) * 820, vy: Math.sin(base + a) * 820, life: 0.9, hue: (this.t * 300) % 360 }));
     sfx('shoot');
   }
   hurtPlayer() {
@@ -229,6 +236,15 @@ export class Game {
         if (near) e.dir = Math.sign(p.x - e.x) || e.dir;
         e.x += e.dir * S.speed * (near ? 1.6 : 1) * dt;
         if (e.x < e.x1) { e.x = e.x1; e.dir = 1; } if (e.x > e.x2) { e.x = e.x2; e.dir = -1; }
+        if (e.type === 'lecturer') {
+          e.shootCd -= dt; e.throwT = Math.max(0, e.throwT - dt); e.sayT -= dt;
+          if (e.shootCd <= 0 && Math.abs(p.y - e.y) < 40 && Math.abs(p.x - e.x) < 430) {
+            e.dir = Math.sign(p.x - e.x) || e.dir; e.throwT = 0.3; e.shootCd = rand(2, 3.4);
+            this.shots.push({ x: e.x + e.dir * 22, y: e.y - 58, vx: e.dir * 300, vy: 0, kind: 'plane', life: 3 });
+            if (Math.random() < 0.5) { e.say = LECTURER_LINES[Math.floor(Math.random() * LECTURER_LINES.length)]; e.sayT = 2; }
+            sfx('throw');
+          }
+        }
         box = footBox(e.x, e.y, S.w, S.h);
       } else {
         e.x += e.dir * 80 * dt;
@@ -342,8 +358,16 @@ export class Game {
     this.shots = this.shots.filter((s) => s.life > 0);
     // study papers falling on the student (campus)
     if (L.def.papers) {
+      // exam countdown: when it runs out the exam "starts" and papers rain twice as fast
+      const before = this.examT;
+      this.examT = Math.max(0, this.examT - dt);
+      if (before > 0 && this.examT === 0) { this.text(p.x, p.y - 130, 'המבחן התחיל!', '#ff3e6c', 40); this.shake = 10; sfx('hurt'); }
+      if (before > 10 && this.examT <= 10) this.text(p.x, p.y - 130, '10 שניות למבחן!', '#ffd23f', 30);
       this.paperT -= dt;
-      if (this.paperT <= 0) { this.papers.push({ x: rand(40, W - 40), y: cy - 30, vy: rand(55, 90), rot: rand(0, 6), flip: rand(0, 6), ph: rand(0, 6), grade: ['F', '56', '43', 'F', '61'][Math.floor(Math.random() * 5)] }); this.paperT = rand(0.5, 0.95); }
+      if (this.paperT <= 0) {
+        this.papers.push({ x: rand(40, W - 40), y: cy - 30, vy: rand(55, 90), rot: rand(0, 6), flip: rand(0, 6), ph: rand(0, 6), grade: ['F', '56', '43', 'AI', '61', 'SQL'][Math.floor(Math.random() * 6)] });
+        this.paperT = this.examT > 0 ? rand(0.5, 0.95) : rand(0.22, 0.45);
+      }
       for (const q of this.papers) {
         q.y += q.vy * dt; q.x += Math.sin(this.t * 2 + q.ph) * 50 * dt; q.rot += dt * 1.5; q.flip += dt * 4;
         if (inBox(q.x, q.y, pb, 6)) { q.dead = true; this.hurtPlayer(); }
@@ -376,7 +400,7 @@ export class Game {
     const b = this.boss;
     for (const u of this.bullets) {
       u.x += u.vx * dt; u.y += u.vy * dt; u.life -= dt;
-      if (u.x < -20 || u.x > W + 20) u.life = 0;
+      if (u.x < -20 || u.x > W + 20 || u.y < this.cam.y - 40) u.life = 0;
       if (u.life <= 0) continue;
       for (const e of this.enemies) {
         if (e.hp > 0 && e.box && inBox(u.x, u.y, e.box, 6)) {
@@ -502,6 +526,15 @@ export class Game {
       A.drawPerson(c, this.cage.rx, this.cage.y, this.cage.face, r, A.heroPose(st, 0, t), { t, s: 0.92, expression: this.boss.gone ? 'happy' : 'scared' });
       A.drawCage(c, this.cage.x, this.cage.y, this.cage.open);
       if (!this.boss.gone) this.bubble(c, this.cage.x, this.cage.y - 150, 'הצילו!', t);
+      // the diploma floats over the cage, then flies to the hero
+      const dx = this.cage.x - this.cage.face * 110;
+      if (this.state === 'rescue') {
+        const k = Math.min(1, this.stateT / 1.2);
+        A.drawDiploma(c, dx + (p.x - dx) * k, this.cage.y - 190 + (p.y - 130 - (this.cage.y - 190)) * k, t, 1.2);
+      } else {
+        A.drawDiploma(c, dx, this.cage.y - 190 + Math.sin(t * 2) * 6, t, 1.2);
+        this.label(c, 'הדיפלומה', dx, this.cage.y - 225, 16, '#ffd23f');
+      }
     }
 
     for (const g of this.coins) if (!g.taken && vis(g.y)) A.drawCoin(c, g.x, g.y, t + g.x * 0.01);
@@ -512,7 +545,8 @@ export class Game {
     for (const e of this.enemies) {
       if (e.hp <= 0 || !vis(e.y)) continue;
       if (e.flash > 0 && Math.floor(t * 40) % 2) continue;
-      A.ENEMY_DRAW[e.type](c, e.x, e.y, e.dir, e.t);
+      A.ENEMY_DRAW[e.type](c, e.x, e.y, e.dir, e.t, e.v, e.throwT > 0);
+      if (e.sayT > 0) this.bubble(c, e.x, e.y - 115, e.say, t);
     }
     this.enemies = this.enemies.filter((e) => e.hp > 0);
 
@@ -537,13 +571,14 @@ export class Game {
     }
 
     if (!(p.inv > 0 && this.state === 'play' && Math.floor(t * 15) % 2)) {
-      const shooting = p.shootT > 0;
+      const shooting = p.shootT > 0 ? (p.aimUp ? 'up' : true) : false;
       const st = this.state === 'dying' || p.hurtT > 0 ? 'hurt' : this.state === 'rescue' ? 'cheer' : this.state === 'clear' ? 'cheer' : p.state;
       const exp = st === 'hurt' ? 'hurt' : shooting ? 'focus' : st === 'jump' ? 'wow' : 'happy';
       c.save();
       if (this.state === 'dying') { c.translate(p.x, p.y - 40); c.rotate(p.rot); c.translate(-p.x, -(p.y - 40)); }
       if (this.state === 'clear') { const s = Math.max(0, 1 - this.stateT / 1.2); c.translate(p.x, p.y - 40); c.rotate(this.stateT * 8); c.scale(s, s); c.translate(-p.x, -(p.y - 40)); }
-      A.drawPerson(c, p.x, p.y, p.face, A.HEROES[this.hero], A.heroPose(st, p.phase, t, shooting), { t, s: HERO_S, speed: Math.abs(p.vx), shooting, expression: exp, blink: p.blink > 0 });
+      const gradCap = this.state === 'rescue' && this.stateT > 1.2;
+      A.drawPerson(c, p.x, p.y, p.face, A.HEROES[this.hero], A.heroPose(st, p.phase, t, shooting), { t, s: HERO_S, speed: Math.abs(p.vx), shooting, expression: exp, blink: p.blink > 0, gradCap });
       c.restore();
       if (p.shield > 0) A.drawShield(c, p.x, p.y, t);
     }
@@ -560,6 +595,7 @@ export class Game {
     for (const q of this.parts) {
       c.globalAlpha = Math.max(0, Math.min(1, q.life / q.max * 1.5));
       if (q.type === 'heart') A.drawHeart(c, q.x, q.y, 0.9, q.color);
+      else if (q.type === 'cap') A.drawGradCap(c, q.x, q.y, 1.1, Math.sin(q.rot) * 0.6);
       else if (q.type === 'paper') { c.save(); c.translate(q.x, q.y); c.rotate(q.rot); c.fillStyle = q.color; c.fillRect(-5, -6, 10, 12); c.restore(); }
       else { c.fillStyle = q.color; c.fillRect(q.x - q.size / 2, q.y - q.size / 2, q.size, q.size); }
     }
@@ -585,6 +621,12 @@ export class Game {
     for (let i = 0; i < Math.max(3, this.lives); i++) A.drawHeart(c, 30 + i * 30, 30, 1.25, i < this.lives ? '#ff3e6c' : 'rgba(255,255,255,.18)');
     this.label(c, `${Math.round(this.score).toLocaleString('en-US')}`, W - 20, 30, 28, '#ffd23f', 'right', 900);
     this.label(c, `שלב ${this.levelIdx + 1}/4 · ${this.L.def.name}`, W / 2, 26, 18, '#fff');
+    if (this.L.def.papers) {
+      const s = Math.ceil(this.examT), urgent = s <= 10 && Math.floor(t * 4) % 2;
+      const txt = s > 0 ? `⏱ המבחן ב-AI מתחיל בעוד ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : '📝 המבחן התחיל! הדפים נופלים!';
+      this.label(c, txt, W / 2, 52, 17, s > 10 ? '#22e4ff' : urgent ? '#fff' : '#ff3e6c');
+      this.world.ticker = s > 0 ? `מבחן ב-AI · אולם 301 · בעוד ${s} שניות` : 'המבחן התחיל · בהצלחה!';
+    }
     let ix = 30;
     const timers = [['spread', p.power.spread, 12], ['rapid', p.power.rapid, 12], ['coffee', p.power.coffee, 10], ['shield', p.shield, 12]];
     for (const [k, v, max] of timers) {
@@ -618,8 +660,9 @@ export class Game {
       this.label(c, 'השלב הושלם!', W / 2, H / 2 - 40, 58, '#ffd23f', 'center', 900);
       if (s > 0.6) this.label(c, `בונוס זמן +${this.bonus}`, W / 2, H / 2 + 30, 28, '#22e4ff');
     } else if (this.state === 'rescue' && s > 1) {
-      this.label(c, `ניצחת! הצלת את ${RESCUE_NAME[this.rescue]}!`, W / 2, 120, 46, '#ffd23f', 'center', 900);
-      this.label(c, `בונוס +${this.bonus}`, W / 2, 172, 26, '#fff');
+      this.label(c, 'קיבלת את הדיפלומה! 🎓', W / 2, 110, 48, '#ffd23f', 'center', 900);
+      this.label(c, 'תואר במדעי המידע ויישומי בינה מלאכותית', W / 2, 160, 24, '#22e4ff');
+      this.label(c, `והצלת את ${RESCUE_NAME[this.rescue]}!  בונוס +${this.bonus}`, W / 2, 198, 22, '#fff');
     }
   }
 
