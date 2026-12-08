@@ -6,15 +6,15 @@ export const LEVELS = [
   { key: 'forest', name: 'היער המכושף', rows: 7, seed: 7, gapChance: 0.3, floats: 2, walkerChance: 0.55, walker: 'goblin', flyers: 3, flyer: 'wasp',
     boss: 'troll', bossName: 'טרול היער', bossHp: 16, hazard: 'boulder', throwEvery: 3.0, hazardSpeed: 150, powers: ['spread', 'heart', 'shield'],
     tip: 'הטרול מגלגל סלעים. קפצו מעליהם או ירו בהם!' },
-  { key: 'campus', name: 'קמפוס בר-אילן', rows: 8, seed: 12, gapChance: 0.3, floats: 2, walkerChance: 0.65, walker: 'exam', flyers: 4, flyer: 'clock',
+  { key: 'campus', name: 'קמפוס בר-אילן', rows: 8, seed: 12, gapChance: 0.3, floats: 2, walkerChance: 0.9, walker: ['exam', 'lecturer'], flyers: 4, flyer: 'clock',
     boss: 'prof', bossName: "פרופ' דדליין", bossHp: 24, hazard: 'book', throwEvery: 2.6, hazardSpeed: 165, papers: true, powers: ['coffee', 'rapid', 'heart', 'spread'],
-    tip: "פרופ' דדליין זורק ספרים ומבחנים, ודפי לימוד נופלים מהשמיים!" },
+    tip: "פרופ' דדליין זורק ספרים, מרצים זורקים מבחנים, והשעון מתקתק עד המבחן!" },
   { key: 'cave', name: 'מערת הקריסטלים', rows: 8, seed: 21, gapChance: 0.35, floats: 3, walkerChance: 0.7, walker: 'beetle', flyers: 5, flyer: 'bat',
     boss: 'golem', bossName: 'גולם הקריסטל', bossHp: 30, hazard: 'crystal', throwEvery: 2.4, hazardSpeed: 175, stalactites: true, powers: ['shield', 'spread', 'heart', 'rapid'],
     tip: 'כשהתקרה רועדת, נטיף עומד ליפול. זוזו!' },
   { key: 'castle', name: 'חומות הטירה', rows: 9, seed: 5, gapChance: 0.35, floats: 2, walkerChance: 0.75, walker: 'knight', flyers: 5, flyer: 'ghost',
     boss: 'wizard', bossName: 'המכשף האפל', bossHp: 40, hazard: 'barrel', throwEvery: 2.2, hazardSpeed: 185, fireballs: true, final: true, powers: ['spread', 'shield', 'heart', 'rapid', 'heart'],
-    tip: 'המכשף האפל כלא את {who} בראש הטירה. הביסו אותו!' },
+    tip: 'המכשף האפל כלא את {who} ואת הדיפלומה שלך בראש הטירה!' },
 ];
 
 export function mulberry32(a) {
@@ -33,6 +33,7 @@ export function buildLevel(idx) {
   const n = def.rows;
   const height = n * ROW_H + 260, groundY = height - 40;
   const R = (a, b) => a + rng() * (b - a);
+  const pick = (v) => (Array.isArray(v) ? v[Math.floor(rng() * v.length)] : v);
 
   // rows alternate their open end, so rolling hazards zig-zag down like a staircase
   const rows = [];
@@ -105,9 +106,9 @@ export function buildLevel(idx) {
     const r = rows[i];
     const [a, b] = r.segs.reduce((m, s) => (s[1] - s[0] > m[1] - m[0] ? s : m));
     if (b - a < 200) continue;
-    walkers.push({ type: def.walker, x: R(a + 40, b - 40), y: r.y, x1: a + 24, x2: b - 24 });
+    walkers.push({ type: pick(def.walker), x: R(a + 40, b - 40), y: r.y, x1: a + 24, x2: b - 24 });
   }
-  if (idx > 0) walkers.push({ type: def.walker, x: W * 0.6, y: rows[0].y, x1: 300, x2: W - 40 });
+  if (idx > 0) walkers.push({ type: pick(def.walker), x: W * 0.6, y: rows[0].y, x1: 300, x2: W - 40 });
   for (let k = 0; k < def.flyers; k++) {
     const r = rows[1 + Math.floor(rng() * (n - 2))];
     flyers.push({ type: def.flyer, x: R(100, W - 100), y0: r.y - 80, ph: rng() * 6 });

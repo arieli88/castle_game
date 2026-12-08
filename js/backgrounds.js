@@ -1,6 +1,6 @@
 // Parallax backgrounds, platforms, ladders and decorations for each world.
 import { W, H, PLAT_H, mulberry32 } from './levels.js';
-import { OUT, TAU, rrect, starPath, shade } from './art.js';
+import { OUT, TAU, rrect, starPath, shade, drawSeal } from './art.js';
 
 const hash = (n) => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 function glowDot(ctx, x, y, r, color) {
@@ -80,14 +80,15 @@ export function makeWorld(key, L) {
     const clouds = Array.from({ length: 7 }, () => ({ x: rng() * (W + 300), y: 30 + rng() * 160, s: 8 + rng() * 14, w: 70 + rng() * 80 }));
     const skyline = Array.from({ length: 20 }, (_, i) => ({ x: i * 50, w: 40 + rng() * 30, h: 40 + rng() * 120 }));
     const buildings = [
-      { x: 10, w: 170, h: 200, c: '#e9e1cf', type: 'block' },
+      { x: 10, w: 170, h: 200, c: '#e9e1cf', type: 'block', ticker: true },
       { x: 200, w: 120, h: 330, c: '#f4efe4', type: 'tower', sign: 'אוניברסיטת בר-אילן' },
-      { x: 345, w: 200, h: 170, c: '#d9cdb3', type: 'round' },
+      { x: 345, w: 200, h: 170, c: '#d9cdb3', type: 'round', sign: ['מדעי המידע', 'ויישומי בינה מלאכותית'] },
       { x: 565, w: 150, h: 240, c: '#ece6da', type: 'block', sign: 'ספרייה' },
       { x: 735, w: 210, h: 190, c: '#dfd4bd', type: 'block' },
     ];
     const palms = [190, 335, 555, 725, 945].map((x) => ({ x, h: 90 + rng() * 50 }));
-    const students = Array.from({ length: 9 }, () => ({ x: rng() * W, d: rng() < 0.5 ? 1 : -1, s: 20 + rng() * 25, c: `hsl(${Math.floor(rng() * 360)},60%,55%)`, p: rng() * 6 }));
+    const SAY = ['יש מועד ב׳?', 'מי הביא סיכומים?', 'ChatGPT לא עזר!', 'מה יהיה במבחן?', 'הגשתי ב-23:59!', 'אני אוהב AI', 'איפה אולם 301?'];
+    const students = Array.from({ length: 11 }, (_, i) => ({ x: rng() * W, d: rng() < 0.5 ? 1 : -1, s: 18 + rng() * 25, c: `hsl(${Math.floor(rng() * 360)},70%,55%)`, bag: `hsl(${Math.floor(rng() * 360)},60%,45%)`, skin: ['#f1c19b', '#d9a27c', '#a86b4a', '#f6cfae'][i % 4], hair: ['#3b2314', '#111', '#8a3b16', '#e0b04a'][Math.floor(rng() * 4)], laptop: rng() < 0.35, say: i % 3 === 0 ? SAY[i % SAY.length] : null, p: rng() * 12 }));
     const bgPapers = scatter(26, 0.45);
     world.drawBack = (ctx, camY, t) => {
       const sky = ctx.createLinearGradient(0, 0, 0, H);
@@ -120,11 +121,26 @@ export function makeWorld(key, L) {
             ctx.fillRect(b.x + 8 + c * 24, top + 16 + r * 26, 14, 16);
           }
         }
+        const cx = b.x + b.w / 2;
+        if (b.type === 'tower') drawSeal(ctx, cx, top + 50, 34, t);
         if (b.sign) {
-          ctx.font = `700 ${b.type === 'tower' ? 16 : 17}px Rubik, Arial`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          const tw = ctx.measureText(b.sign).width + 18, cx = b.x + b.w / 2, cy = top + (b.type === 'tower' ? 112 : 26);
-          rrect(ctx, cx - tw / 2, cy - 13, tw, 26, 6); ctx.fillStyle = '#0d4f8b'; ctx.fill();
-          ctx.fillStyle = '#fff'; ctx.fillText(b.sign, cx, cy + 1);
+          const lines = [].concat(b.sign);
+          ctx.font = `700 ${b.type === 'block' ? 17 : 15}px Rubik, Arial`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = 'rtl';
+          const tw = Math.max(...lines.map((l) => ctx.measureText(l).width)) + 18, hh = lines.length * 20 + 8;
+          const cy = top + (b.type === 'tower' ? 112 : b.type === 'round' ? 34 : 26);
+          rrect(ctx, cx - tw / 2, cy - hh / 2, tw, hh, 6); ctx.fillStyle = '#0d4f8b'; ctx.fill();
+          ctx.fillStyle = '#fff'; lines.forEach((l, i) => ctx.fillText(l, cx, cy - hh / 2 + 15 + i * 20));
+        }
+        if (b.ticker && world.ticker) { // LED exam countdown board
+          const bx = b.x + 10, bw = b.w - 20, ty = top + 22;
+          rrect(ctx, bx - 3, ty - 3, bw + 6, 32, 5); ctx.fillStyle = '#2a2a33'; ctx.fill();
+          ctx.fillStyle = '#0b0b12'; ctx.fillRect(bx, ty, bw, 26);
+          ctx.save(); ctx.beginPath(); ctx.rect(bx, ty, bw, 26); ctx.clip();
+          ctx.font = '800 16px Rubik, Arial'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.direction = 'rtl';
+          const tw = ctx.measureText(world.ticker).width, off = (t * 70) % (tw + bw);
+          ctx.fillStyle = '#ff6a3c'; ctx.shadowColor = '#ff3c1f'; ctx.shadowBlur = 8;
+          ctx.fillText(world.ticker, bx + bw - off, ty + 14);
+          ctx.restore();
         }
       });
       palms.forEach((p) => {
@@ -140,11 +156,20 @@ export function makeWorld(key, L) {
       ctx.fillStyle = '#5cbf5a'; ctx.fillRect(0, ly - 40, W, 500);
       ctx.fillStyle = '#c9bfa8'; ctx.fillRect(0, ly - 22, W, 12);
       students.forEach((s) => {
-        const x = ((s.x + t * s.s * s.d) % (W + 60) + W + 60) % (W + 60) - 30, y = ly - 22, b = Math.abs(Math.sin(t * 8 + s.p)) * 2;
-        ctx.fillStyle = 'rgba(30,20,50,.75)';
-        ctx.beginPath(); ctx.arc(x, y - 30 - b, 5, 0, TAU); ctx.fill();
-        ctx.fillRect(x - 4, y - 25 - b, 8, 14); ctx.fillRect(x - 3, y - 11, 2.5, 11); ctx.fillRect(x + 1, y - 11, 2.5, 11);
-        ctx.fillStyle = s.c; ctx.fillRect(x - 4 - s.d * 5, y - 24 - b, 5, 10);
+        const x = ((s.x + t * s.s * s.d) % (W + 60) + W + 60) % (W + 60) - 30, y = ly - 20, b = Math.abs(Math.sin(t * 8 + s.p)) * 2, st = Math.sin(t * 8 + s.p) * 3;
+        ctx.strokeStyle = OUT; ctx.lineWidth = 1.5;
+        ctx.fillStyle = '#2b3a67'; ctx.fillRect(x - 4 + st * 0.5, y - 14, 3.5, 14); ctx.fillRect(x + 1 - st * 0.5, y - 14, 3.5, 14);
+        rrect(ctx, x - 5 - s.d * 6, y - 33 - b, 6, 13, 2); ctx.fillStyle = s.bag; ctx.fill(); ctx.stroke();
+        rrect(ctx, x - 5.5, y - 34 - b, 11, 21, 3); ctx.fillStyle = s.c; ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(x, y - 40 - b, 6, 0, TAU); ctx.fillStyle = s.skin; ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(x, y - 42 - b, 6.2, Math.PI, 0); ctx.fillStyle = s.hair; ctx.fill();
+        if (s.laptop) { ctx.fillStyle = '#c9ced8'; ctx.fillRect(x + s.d * 4, y - 27 - b, s.d * 10, 7); ctx.fillStyle = '#22e4ff'; ctx.fillRect(x + s.d * 5, y - 26 - b, s.d * 8, 3); }
+        if (s.say && (t + s.p) % 11 < 2.6) {
+          ctx.font = '700 12px Rubik, Arial'; ctx.direction = 'rtl'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          const w = ctx.measureText(s.say).width + 14;
+          rrect(ctx, x - w / 2, y - 74 - b, w, 20, 8); ctx.fillStyle = '#fff'; ctx.fill(); ctx.stroke();
+          ctx.fillStyle = OUT; ctx.fillText(s.say, x, y - 63 - b);
+        }
       });
       bgPapers.forEach((p) => {
         const x = (p.x + t * 25 * p.s) % W, y = p.y + par(camY, 0.45) + Math.sin(t * 2 + p.p) * 12;
@@ -285,7 +310,7 @@ export function makeWorld(key, L) {
     if (key === 'forest') for (let y = top + 20; y < bot; y += 36) { ctx.fillStyle = '#69db7c'; ctx.beginPath(); ctx.ellipse(x - 18, y, 6, 3, -0.6, 0, TAU); ctx.fill(); ctx.beginPath(); ctx.ellipse(x + 18, y + 14, 6, 3, 0.6, 0, TAU); ctx.fill(); }
   };
 
-  const NOTES = ['מבחן מחר!', 'הגשה עד 23:59', 'בוחן פתע', 'אין הארכות!', 'שבוע מבחנים', 'ממוצע: 56', 'מועד ב׳'];
+  const NOTES = ['מבחן מחר!', 'הגשה עד 23:59', 'בוחן פתע', 'אין הארכות!', 'שבוע מבחנים', 'ממוצע: 56', 'מועד ב׳', 'פרויקט AI להגשה', 'בוחן SQL', 'Python ב-8:00', 'סמינר צ׳טבוטים'];
   world.drawDecor = (ctx, d, t) => {
     const { x, y, v } = d, kind = v % 3;
     if (key === 'forest') {
