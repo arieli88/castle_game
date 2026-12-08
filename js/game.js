@@ -215,7 +215,8 @@ export class Game {
   hurtPlayer() {
     const p = this.p;
     if (p.inv > 0 || this.state !== 'play') return;
-    if (p.shield > 0) { p.shield = 0; p.inv = 1; sfx('shield'); this.burst(p.x, p.y - 44, 20, ['#22e4ff', '#fff'], 260); return; }
+    // the shield blocks every hit until its timer runs out; inv only throttles the effect
+    if (p.shield > 0) { p.inv = 0.4; sfx('shield'); this.burst(p.x, p.y - 44, 12, ['#22e4ff', '#fff'], 260); return; }
     this.lives--; p.inv = 2; p.hurtT = 0.45; this.shake = 12; sfx('hurt');
     this.burst(p.x, p.y - 44, 16, ['#ff3e6c', '#ffd23f', '#fff'], 240);
     this.text(p.x, p.y - 100, 'אאוץ׳!', '#ff5c7a', 26);
