@@ -812,5 +812,143 @@ export function drawCage(ctx, x, y, open) {
   ctx.restore();
 }
 
-export const ENEMY_DRAW = { goblin: drawGoblin, exam: drawExamMonster, lecturer: drawLecturer, beetle: drawBeetle, knight: drawKnight, wasp: drawWasp, clock: drawClock, bat: drawBat, ghost: drawGhost };
-export const BOSS_DRAW = { troll: drawTroll, prof: drawProf, golem: drawGolem, wizard: drawWizard };
+// ---------- night campus (Halloween) ----------
+function pumpkin(ctx, x, y, rx, ry, t) {
+  glow(ctx, x, y, rx * 1.6, 'rgba(255,150,30,1)', 0.3);
+  [[-rx * 0.42, rx * 0.6], [rx * 0.42, rx * 0.6], [0, rx * 0.58]].forEach(([dx, w]) => { ell(ctx, x + dx, y, w, ry); fs(ctx, '#ff8a1f', Math.max(1.5, rx * 0.07)); });
+  rrect(ctx, x - rx * 0.1, y - ry - rx * 0.28, rx * 0.2, rx * 0.34, 2); fs(ctx, '#3f7a2a', 1.5);
+  const lit = `hsl(${48 + Math.sin(t * 9) * 6},100%,${62 + Math.sin(t * 13) * 8}%)`;
+  ctx.fillStyle = lit;
+  for (const ex of [-rx * 0.36, rx * 0.3]) { ctx.beginPath(); ctx.moveTo(ex - rx * 0.17, y - ry * 0.08); ctx.lineTo(ex, y - ry * 0.48); ctx.lineTo(ex + rx * 0.17, y - ry * 0.08); ctx.closePath(); ctx.fill(); }
+  ctx.beginPath(); ctx.moveTo(x - rx * 0.55, y + ry * 0.18);
+  for (let i = 1; i <= 6; i++) ctx.lineTo(x - rx * 0.55 + i * rx * 0.183, y + ry * (i % 2 ? 0.34 : 0.18));
+  ctx.quadraticCurveTo(x, y + ry * 0.85, x - rx * 0.55, y + ry * 0.18); ctx.closePath(); ctx.fill();
+}
+export function drawJack(ctx, x, y, face, t) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(face, 1);
+  const st = Math.sin(t * 12);
+  limb(ctx, [[-7, -14], [-7 + st * 6, -1]], 5, '#3f7a2a'); limb(ctx, [[7, -14], [7 - st * 6, -1]], 5, '#4e8f35');
+  limb(ctx, [[-18, -30], [-27, -22 - st * 5]], 4, '#4e8f35'); limb(ctx, [[18, -30], [27, -38 + st * 5]], 4, '#4e8f35');
+  pumpkin(ctx, 0, -30, 23, 19, t);
+  ctx.restore();
+}
+const ZOMBIES = [
+  { skin: '#a3c98f', hair: '#2b2b2b', hairStyle: 'spiky', top: '#5c6378', pants: '#3a3550', shoes: '#2a1a12', eye: '#e0142f', outfit: 'hoodie', backpack: '#6b4f3a' },
+  { skin: '#b6d39c', hair: '#5a2a14', hairStyle: 'ponytail', top: '#7a3b5c', pants: '#2b2a40', skirt: '#4a2a3a', shoes: '#333', eye: '#e0142f', outfit: 'hoodie' },
+];
+export function drawZombie(ctx, x, y, face, t, v = 0) {
+  glow(ctx, x, y - 70, 30, 'rgba(120,255,120,1)', 0.2);
+  drawPerson(ctx, x, y, face, ZOMBIES[v % 2], heroPose('run', t * 4, t, true), { t, s: 0.9, speed: 20, expression: 'hurt' });
+}
+export function drawSpider(ctx, x, y, top, t) {
+  ctx.strokeStyle = 'rgba(230,230,255,.55)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, top); ctx.lineTo(x, y - 8); ctx.stroke();
+  ctx.save(); ctx.translate(x, y);
+  ctx.strokeStyle = OUT; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+  for (const sd of [-1, 1]) for (let i = 0; i < 4; i++) {
+    const a = Math.sin(t * 10 + i) * 2;
+    ctx.beginPath(); ctx.moveTo(0, -2 + i * 2); ctx.lineTo(sd * (10 + i), -8 + i * 4 + a); ctx.lineTo(sd * (15 + i * 1.5), 2 + i * 4 - a); ctx.stroke();
+  }
+  circ(ctx, 0, 4, 9); fs(ctx, '#2a1240', 2); circ(ctx, 0, -6, 5.5); fs(ctx, '#3b1d5e', 2);
+  glow(ctx, -2, -6, 6, '#ff2d55', 1); glow(ctx, 2, -6, 6, '#ff2d55', 1);
+  ctx.fillStyle = '#ff5c7a'; ctx.fillRect(-3.5, -7, 2, 2); ctx.fillRect(1.5, -7, 2, 2);
+  ctx.fillStyle = '#ff8a1f'; ctx.beginPath(); ctx.moveTo(-3, 4); ctx.lineTo(0, 9); ctx.lineTo(3, 4); ctx.fill();
+  ctx.restore();
+}
+export function drawWisp(ctx, x, y, t) {
+  glow(ctx, x, y, 22, 'rgba(110,255,120,1)', 0.8);
+  ctx.beginPath(); ctx.moveTo(x - 6, y + 2); ctx.quadraticCurveTo(x + Math.sin(t * 20) * 4, y - 16, x + 6, y + 2); ctx.quadraticCurveTo(x, y + 9, x - 6, y + 2);
+  ctx.fillStyle = '#c8ffb0'; ctx.fill();
+}
+export function drawPumpkinBall(ctx, x, y, r, rot, t) { ctx.save(); ctx.translate(x, y); ctx.rotate(rot); pumpkin(ctx, 0, 0, r * 1.05, r * 0.92, t); ctx.restore(); }
+export function drawPumpKing(ctx, x, y, face, t, k) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(face, 1);
+  const sw = Math.sin(t * 2) * 4;
+  glow(ctx, 0, -120, 120, 'rgba(255,110,20,1)', 0.25);
+  ctx.beginPath(); ctx.moveTo(-22, -130); ctx.lineTo(22, -130); ctx.quadraticCurveTo(40, -60, 46, -4);
+  for (let i = 0; i <= 8; i++) ctx.lineTo(46 - i * 11.5, (i % 2 ? -18 : 0) + Math.sin(t * 5 + i) * 4);
+  ctx.quadraticCurveTo(-40, -60, -22, -130); ctx.closePath();
+  const g = ctx.createLinearGradient(0, -130, 0, 0); g.addColorStop(0, '#4b2272'); g.addColorStop(1, '#12061f'); fs(ctx, g, 3);
+  ctx.strokeStyle = '#c9a15a'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-31, -72); ctx.lineTo(31, -72); ctx.stroke();
+  const tuft = (hx, hy) => { ctx.strokeStyle = '#e6c35c'; ctx.lineWidth = 2; ctx.beginPath(); for (let i = -2; i <= 2; i++) { ctx.moveTo(hx, hy); ctx.lineTo(hx + i * 3, hy + 12); } ctx.stroke(); };
+  limb(ctx, [[-18, -122], [-40, -98], [-52, -80]], 10, '#3d1a5c'); tuft(-52, -80);
+  pumpkin(ctx, sw * 0.3, -162, 40, 34, t);
+  ctx.save(); ctx.translate(sw * 0.3 - 4, -192); ctx.rotate(-0.15);
+  ell(ctx, 0, 0, 46, 9); fs(ctx, '#22102f', 2.4);
+  ctx.beginPath(); ctx.moveTo(-24, -2); ctx.quadraticCurveTo(-8, -50, 12, -72); ctx.quadraticCurveTo(22, -76, 30, -60); ctx.quadraticCurveTo(18, -50, 24, -2); ctx.closePath(); fs(ctx, '#2d1540', 2.4);
+  ctx.fillStyle = '#ff8a1f'; ctx.fillRect(-22, -12, 45, 7);
+  ctx.restore();
+  const ua = throwArm(k), sh = [16, -120], el = seg(sh, ua * 0.8 + 0.3, 28), hd = seg(el, ua * 0.8 + 0.9, 24);
+  limb(ctx, [sh, el, hd], 11, '#4b2272'); tuft(hd[0], hd[1]);
+  if (k > 0 && k < 0.6) pumpkin(ctx, hd[0], hd[1] - 8, 12, 10, t);
+  ctx.restore();
+}
+
+// ---------- Petah Tikva (black hole) ----------
+// made-up club "כוכבי החור השחור": lime & purple, not a real team
+const FANS = [
+  { skin: '#e2a77f', hair: '#1d1410', hairStyle: 'short', top: '#a3e635', pants: '#2b2a40', shoes: '#fff', eye: '#3a2a1a', outfit: 'hoodie', scarf: '#7c3aed' },
+  { skin: '#c98c66', hair: '#3b2314', hairStyle: 'spiky', top: '#7c3aed', pants: '#1f2937', shoes: '#a3e635', eye: '#2a1a0a', outfit: 'hoodie', scarf: '#a3e635' },
+];
+export function drawFan(ctx, x, y, face, t, v = 0, throwing = false) {
+  const P = heroPose('run', t * 6, t, throwing);
+  if (!throwing) { const w = Math.sin(t * 8) * 0.25; P.fu = 2.7 + w; P.ff = 3.0 + w; P.bu = -2.7 - w; P.bf = -3.0 - w; } // chanting, hands up
+  drawPerson(ctx, x, y, face, FANS[v % 2], P, { t, s: 0.92, speed: 80, expression: throwing ? 'focus' : 'wow' });
+}
+export function drawPigeon(ctx, x, y, face, t) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(face, 1);
+  const f = Math.sin(t * 20);
+  const wing = (dir, col) => { ctx.beginPath(); ctx.moveTo(-3, -3); ctx.quadraticCurveTo(-8, -18 + f * 10 * dir, -21, -12 + f * 12 * dir); ctx.quadraticCurveTo(-11, 1, -3, 2); ctx.closePath(); fs(ctx, col, 2); };
+  wing(-1, '#8c93a8');
+  ctx.beginPath(); ctx.moveTo(-12, 0); ctx.lineTo(-24, -3); ctx.lineTo(-24, 5); ctx.closePath(); fs(ctx, '#6c7389', 1.8);
+  ell(ctx, 0, 0, 15, 9, -0.1); fs(ctx, '#a9b0c4');
+  ell(ctx, 9, -5, 6, 6); fs(ctx, '#6fbf9a', 1.6);
+  circ(ctx, 14, -10, 6); fs(ctx, '#9aa1b6', 2);
+  eye(ctx, 16, -11, 2.2, 2.4, '#ff7a1a');
+  ctx.beginPath(); ctx.moveTo(19, -10); ctx.lineTo(24, -8); ctx.lineTo(19, -7); ctx.closePath(); fs(ctx, '#e6b35a', 1.4);
+  wing(1, '#c3c9d8');
+  ctx.restore();
+}
+function poly(ctx, x, y, r, n, rot) { ctx.beginPath(); for (let i = 0; i < n; i++) ctx.lineTo(x + Math.cos(rot + (i * TAU) / n) * r, y + Math.sin(rot + (i * TAU) / n) * r); ctx.closePath(); }
+export function drawFootball(ctx, x, y, r, rot) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+  circ(ctx, 0, 0, r); fs(ctx, '#fff', 2.4);
+  ctx.save(); circ(ctx, 0, 0, r); ctx.clip(); ctx.fillStyle = OUT;
+  poly(ctx, 0, 0, r * 0.36, 5, -Math.PI / 2); ctx.fill();
+  for (let i = 0; i < 5; i++) { const a = -Math.PI / 2 + (i * TAU) / 5 + Math.PI / 5; poly(ctx, Math.cos(a) * r * 0.95, Math.sin(a) * r * 0.95, r * 0.3, 5, a); ctx.fill(); }
+  ctx.restore(); ctx.restore();
+}
+export function drawCup(ctx, x, y, rot) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+  ctx.beginPath(); ctx.moveTo(-9, -11); ctx.lineTo(9, -11); ctx.lineTo(6, 11); ctx.lineTo(-6, 11); ctx.closePath(); fs(ctx, '#fff', 1.8);
+  ctx.fillStyle = '#7c3aed'; ctx.fillRect(-7.6, -3, 15.2, 5);
+  limb(ctx, [[3, -11], [7, -20]], 2, '#a3e635', false);
+  ctx.restore();
+}
+export function drawBlackHole(ctx, x, y, face, t, k) {
+  ctx.save(); ctx.translate(x, y - 95 + Math.sin(t * 1.6) * 8); ctx.scale(face, 1);
+  const pulse = 1 + (k > 0 ? Math.sin(k * Math.PI) * 0.12 : 0); ctx.scale(pulse, pulse);
+  glow(ctx, 0, 0, 150, 'rgba(150,60,255,1)', 0.35);
+  const disk = (front) => {
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 4; i++) {
+      ctx.beginPath(); ctx.ellipse(0, 0, 70 + i * 12, 18 + i * 4, -0.25, front ? 0 : Math.PI, front ? Math.PI : TAU);
+      ctx.strokeStyle = `hsla(${(20 + i * 25 + t * 60) % 360},100%,${62 - i * 5}%,${0.85 - i * 0.15})`; ctx.lineWidth = 7 - i; ctx.stroke();
+    }
+    ctx.restore();
+  };
+  disk(false);
+  glow(ctx, 0, 0, 64, 'rgba(255,170,80,1)', 0.6);
+  circ(ctx, 0, 0, 48); ctx.fillStyle = '#000'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#ffb35c'; ctx.stroke();
+  ctx.save(); circ(ctx, 0, 0, 46); ctx.clip(); ctx.strokeStyle = 'rgba(150,90,255,.45)'; ctx.lineWidth = 2;
+  for (let i = 0; i < 5; i++) { ctx.beginPath(); for (let a = 0; a < 6; a += 0.3) { const r = 46 - a * 7, b = a + t * 2 + i * 1.26; ctx.lineTo(Math.cos(b) * r, Math.sin(b) * r); } ctx.stroke(); }
+  ctx.restore();
+  for (const ex of [-16, 14]) { glow(ctx, ex, -10, 16, '#ff3e8a', 1); ell(ctx, ex, -10, 8, 4); ctx.fillStyle = '#ffe0f4'; ctx.fill(); }
+  ctx.strokeStyle = '#ff3e8a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-26, -22); ctx.lineTo(-8, -16); ctx.moveTo(24, -22); ctx.lineTo(6, -16); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(-20, 12); for (let i = 1; i <= 8; i++) ctx.lineTo(-20 + i * 5, i % 2 ? 20 : 12); ctx.quadraticCurveTo(0, 30, -20, 12); ctx.closePath(); ctx.fillStyle = '#ff3e8a'; ctx.fill();
+  disk(true);
+  for (let i = 0; i < 6; i++) { const a = t * 1.5 + i * 1.05; rrect(ctx, Math.cos(a) * 98 - 4, Math.sin(a) * 28 - 4, 8, 8, 2); ctx.fillStyle = i % 2 ? '#8b90ad' : '#c9b49a'; ctx.fill(); }
+  ctx.restore();
+}
+
+export const ENEMY_DRAW = { goblin: drawGoblin, exam: drawExamMonster, lecturer: drawLecturer, beetle: drawBeetle, knight: drawKnight, wasp: drawWasp, clock: drawClock, bat: drawBat, ghost: drawGhost, jack: drawJack, zombie: drawZombie, fan: drawFan, pigeon: drawPigeon };
+export const BOSS_DRAW = { troll: drawTroll, prof: drawProf, golem: drawGolem, wizard: drawWizard, pumpking: drawPumpKing, blackhole: drawBlackHole };

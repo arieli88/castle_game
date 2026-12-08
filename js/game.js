@@ -14,20 +14,25 @@ const inBox = (x, y, b, m = 0) => x > b.x1 - m && x < b.x2 + m && y > b.y1 - m &
 
 const ENEMY = {
   goblin: { w: 34, h: 50, hp: 2, speed: 55 }, exam: { w: 32, h: 54, hp: 2, speed: 72 }, lecturer: { w: 30, h: 84, hp: 3, speed: 48 }, beetle: { w: 46, h: 34, hp: 3, speed: 45 }, knight: { w: 30, h: 82, hp: 4, speed: 60 },
-  wasp: { w: 34, h: 24, hp: 1 }, clock: { w: 38, h: 36, hp: 1 }, bat: { w: 42, h: 24, hp: 1 }, ghost: { w: 32, h: 36, hp: 2 },
+  jack: { w: 40, h: 52, hp: 2, speed: 62 }, zombie: { w: 30, h: 80, hp: 3, speed: 36 }, fan: { w: 30, h: 84, hp: 3, speed: 55 },
+  wasp: { w: 34, h: 24, hp: 1 }, clock: { w: 38, h: 36, hp: 1 }, bat: { w: 42, h: 24, hp: 1 }, ghost: { w: 32, h: 36, hp: 2 }, pigeon: { w: 36, h: 24, hp: 1 },
 };
-const HAZ = { boulder: { r: 18, hp: 2, bounce: 0 }, book: { r: 13, hp: 1, bounce: 0.5 }, crystal: { r: 15, hp: 2, bounce: 0 }, barrel: { r: 17, hp: 3, bounce: 0 } };
+const HAZ = { boulder: { r: 18, hp: 2, bounce: 0 }, book: { r: 13, hp: 1, bounce: 0.5 }, crystal: { r: 15, hp: 2, bounce: 0 }, barrel: { r: 17, hp: 3, bounce: 0 }, pumpkin: { r: 16, hp: 2, bounce: 0 }, ball: { r: 14, hp: 2, bounce: 0.55 } };
 const BOSS = {
   troll: { w: 80, h: 165, shot: 'pebble' }, prof: { w: 62, h: 160, shot: 'plane' },
   golem: { w: 90, h: 160, shot: 'shard' }, wizard: { w: 70, h: 190, shot: 'fire' },
+  pumpking: { w: 76, h: 185, shot: 'wisp' }, blackhole: { w: 110, h: 150, shot: 'pebble' },
 };
 const TAUNTS = {
   troll: ['גררר!', 'סלע בשבילך!', 'אף אחד לא עובר!'],
   prof: ['בוחן פתע!', 'אין הארכות!', 'זה יהיה במבחן!', 'איפה העבודה?!', 'המבחן בחומר פתוח… לא!'],
   golem: ['קררררק…', 'רוּוּם…', 'קריסטלים!'],
   wizard: ['חה חה חה!', 'לעולם לא תגיעו!', 'הכלוב שלי!'],
+  pumpking: ['בּוּ!', 'ממתק או תעלול!', 'אף אחד לא יוצא מהקמפוס!', 'הציון שלך… מת!'],
+  blackhole: ['שלוווווורפ…', 'הכל נבלע!', 'אין יציאה מפ״ת!', 'עוד קצת… תתקרבו…'],
 };
 const LECTURER_LINES = ['מי שלא הגיש – נכשל!', 'זה יהיה במבחן!', 'נוכחות חובה!', 'תפתחו את ה-Python', 'בוחן פתע!', 'איפה הפרויקט ב-AI?'];
+const FAN_LINES = ['כוכבים! כוכבים!', 'אוֹלֶה, אוֹלֶה!', 'שופט, משקפיים!', 'יאללה כוכבים!', 'החור השחור – אלופה!'];
 const EXAM_TIME = 90;
 const POWER_TEXT = { spread: 'יריה משולשת!', rapid: 'יריה מהירה!', shield: 'מגן!', heart: 'חיים נוספים!', coffee: 'קפה! מהירות!' };
 export const RESCUE_NAME = { princess: 'הנסיכה', prince: 'הנסיך' };
@@ -233,16 +238,17 @@ export class Game {
       const S = ENEMY[e.type];
       let box;
       if (e.kind === 'walker') {
-        const near = e.type === 'knight' && Math.abs(p.y - e.y) < 8 && Math.abs(p.x - e.x) < 260;
+        const near = (e.type === 'knight' || e.type === 'zombie') && Math.abs(p.y - e.y) < 8 && Math.abs(p.x - e.x) < 260;
         if (near) e.dir = Math.sign(p.x - e.x) || e.dir;
         e.x += e.dir * S.speed * (near ? 1.6 : 1) * dt;
         if (e.x < e.x1) { e.x = e.x1; e.dir = 1; } if (e.x > e.x2) { e.x = e.x2; e.dir = -1; }
-        if (e.type === 'lecturer') {
+        if (e.type === 'lecturer' || e.type === 'fan') {
           e.shootCd -= dt; e.throwT = Math.max(0, e.throwT - dt); e.sayT -= dt;
           if (e.shootCd <= 0 && Math.abs(p.y - e.y) < 40 && Math.abs(p.x - e.x) < 430) {
             e.dir = Math.sign(p.x - e.x) || e.dir; e.throwT = 0.3; e.shootCd = rand(2, 3.4);
-            this.shots.push({ x: e.x + e.dir * 22, y: e.y - 58, vx: e.dir * 300, vy: 0, kind: 'plane', life: 3 });
-            if (Math.random() < 0.5) { e.say = LECTURER_LINES[Math.floor(Math.random() * LECTURER_LINES.length)]; e.sayT = 2; }
+            const fan = e.type === 'fan', lines = fan ? FAN_LINES : LECTURER_LINES;
+            this.shots.push({ x: e.x + e.dir * 22, y: e.y - 58, vx: e.dir * 300, vy: fan ? -120 : 0, g: fan ? 300 : 0, kind: fan ? 'cup' : 'plane', life: 3 });
+            if (Math.random() < 0.5) { e.say = lines[Math.floor(Math.random() * lines.length)]; e.sayT = 2; }
             sfx('throw');
           }
         }
@@ -345,6 +351,8 @@ export class Game {
       b.shotTimer = rand(1.6, 2.8) * (phase2 ? 0.7 : 1);
       sfx('throw');
     }
+    // the black hole drags the player toward it on its row (fight back by running away)
+    if (def.pull && p.y <= this.L.topY + 5 && !p.climbing) p.x += Math.sign(b.x - p.x) * 70 * dt;
     b.box = footBox(b.x, b.y, BOSS[b.type].w, BOSS[b.type].h);
     if (overlap(b.box, this.playerBox())) this.hurtPlayer();
   }
@@ -353,24 +361,29 @@ export class Game {
     const p = this.p, L = this.L, pb = this.playerBox(), cy = this.cam.y;
     // enemy projectiles
     for (const s of this.shots) {
+      if (s.g) s.vy += s.g * dt;
       s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
       if (inBox(s.x, s.y, pb, 4)) { s.life = 0; this.hurtPlayer(); }
     }
     this.shots = this.shots.filter((s) => s.life > 0);
-    // study papers falling on the student (campus)
-    if (L.def.papers) {
-      // exam countdown: when it runs out the exam "starts" and papers rain twice as fast
-      const before = this.examT;
-      this.examT = Math.max(0, this.examT - dt);
-      if (before > 0 && this.examT === 0) { this.text(p.x, p.y - 130, 'המבחן התחיל!', '#ff3e6c', 40); this.shake = 10; sfx('hurt'); }
-      if (before > 10 && this.examT <= 10) this.text(p.x, p.y - 130, '10 שניות למבחן!', '#ffd23f', 30);
+    // things falling from the sky: exam papers (campus), spiders (night), cups (Petah Tikva)
+    if (L.def.papers || L.def.rain) {
+      if (L.def.papers) {
+        // exam countdown: when it runs out the exam "starts" and papers rain twice as fast
+        const before = this.examT;
+        this.examT = Math.max(0, this.examT - dt);
+        if (before > 0 && this.examT === 0) { this.text(p.x, p.y - 130, 'המבחן התחיל!', '#ff3e6c', 40); this.shake = 10; sfx('hurt'); }
+        if (before > 10 && this.examT <= 10) this.text(p.x, p.y - 130, '10 שניות למבחן!', '#ffd23f', 30);
+      }
       this.paperT -= dt;
       if (this.paperT <= 0) {
-        this.papers.push({ x: rand(40, W - 40), y: cy - 30, vy: rand(55, 90), rot: rand(0, 6), flip: rand(0, 6), ph: rand(0, 6), grade: ['F', '56', '43', 'AI', '61', 'SQL'][Math.floor(Math.random() * 6)] });
-        this.paperT = this.examT > 0 ? rand(0.5, 0.95) : rand(0.22, 0.45);
+        const kind = L.def.rain || 'paper';
+        this.papers.push({ kind, x: rand(40, W - 40), y: cy - 30, vy: kind === 'spider' ? rand(80, 120) : rand(55, 90), rot: rand(0, 6), flip: rand(0, 6), ph: rand(0, 6), grade: ['F', '56', '43', 'AI', '61', 'SQL'][Math.floor(Math.random() * 6)] });
+        this.paperT = L.def.rainEvery ? rand(...L.def.rainEvery) : this.examT > 0 ? rand(0.5, 0.95) : rand(0.22, 0.45);
       }
       for (const q of this.papers) {
-        q.y += q.vy * dt; q.x += Math.sin(this.t * 2 + q.ph) * 50 * dt; q.rot += dt * 1.5; q.flip += dt * 4;
+        q.y += q.vy * dt; q.rot += dt * 1.5; q.flip += dt * 4;
+        if (q.kind !== 'spider') q.x += Math.sin(this.t * 2 + q.ph) * 50 * dt;
         if (inBox(q.x, q.y, pb, 6)) { q.dead = true; this.hurtPlayer(); }
       }
       this.papers = this.papers.filter((q) => !q.dead && q.y < cy + H + 40);
@@ -556,6 +569,8 @@ export class Game {
       if (h.kind === 'boulder') A.drawBoulder(c, h.x, h.y, h.r, h.rot);
       else if (h.kind === 'book') A.drawBook(c, h.x, h.y, h.r, h.rot, h.hue);
       else if (h.kind === 'crystal') A.drawCrystalBall(c, h.x, h.y, h.r, h.rot);
+      else if (h.kind === 'pumpkin') A.drawPumpkinBall(c, h.x, h.y, h.r, h.rot, t);
+      else if (h.kind === 'ball') A.drawFootball(c, h.x, h.y, h.r, h.rot);
       else A.drawBarrel(c, h.x, h.y, h.r, h.rot, t);
     }
 
@@ -584,9 +599,15 @@ export class Game {
       if (p.shield > 0) A.drawShield(c, p.x, p.y, t);
     }
 
-    for (const q of this.papers) A.drawPaper(c, q.x, q.y, q.rot, q.flip, q.grade);
+    for (const q of this.papers) {
+      if (q.kind === 'spider') A.drawSpider(c, q.x, q.y, cy - 10, t + q.ph);
+      else if (q.kind === 'cup') A.drawCup(c, q.x, q.y, q.rot);
+      else A.drawPaper(c, q.x, q.y, q.rot, q.flip, q.grade);
+    }
     for (const s of this.shots) {
       if (s.kind === 'fire') A.drawFireball(c, s.x, s.y, t);
+      else if (s.kind === 'wisp') A.drawWisp(c, s.x, s.y, t);
+      else if (s.kind === 'cup') A.drawCup(c, s.x, s.y, t * 9);
       else if (s.kind === 'plane') A.drawPlane(c, s.x, s.y, Math.atan2(s.vy, s.vx));
       else if (s.kind === 'shard') A.drawShard(c, s.x, s.y, Math.atan2(s.vy, s.vx), t);
       else A.drawBoulder(c, s.x, s.y, 9, t * 8);
@@ -669,7 +690,7 @@ export class Game {
 
   // ---------- menu backdrop ----------
   renderMenu(c) {
-    if (!this.menuWorld) { this.menuL = buildLevel(0); this.menuWorld = makeWorld('forest', this.menuL); }
+    if (!this.menuWorld) { this.menuL = buildLevel(0); this.menuWorld = makeWorld(LEVELS[0].key, this.menuL); }
     const camMax = this.menuL.height - H, t = this.t;
     this.menuWorld.drawBack(c, camMax * (0.5 + 0.5 * Math.sin(t * 0.15)), t);
     this.menuWorld.drawPlatform(c, { x1: -10, x2: W + 10, y: H - 36 }, t);
