@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#140a2e">
+  <meta name="description" content="המסע אל הטירה – משחק פלטפורמה ויריות: מטפסים בסולמות, מביסים בוסים ומצילים את הנסיך או הנסיכה.">
+  <title>המסע אל הטירה</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800;900&family=Secular+One&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏰</text></svg>">
+</head>
+<body>
+  <div id="stage">
+    <div id="frame">
+      <canvas id="game" aria-label="מסך המשחק"></canvas>
+      <div id="hud-buttons">
+        <button id="btn-pause" class="round" aria-label="השהיה">⏸</button>
+        <button id="btn-mute" class="round" aria-label="השתקה">🔊</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="touch" aria-hidden="true">
+    <div class="pad">
+      <button data-key="up" class="t-btn up">▲</button>
+      <button data-key="left" class="t-btn left">◀</button>
+      <button data-key="right" class="t-btn right">▶</button>
+      <button data-key="down" class="t-btn down">▼</button>
+    </div>
+    <div class="actions">
+      <button data-key="fire" class="t-btn fire">✦<small>יריה</small></button>
+      <button data-key="jump" class="t-btn jump">⤒<small>קפיצה</small></button>
+    </div>
+  </div>
+
+  <!-- start -->
+  <section id="start" class="screen">
+    <div class="panel hero-panel">
+      <h1 class="logo"><span>המסע</span><span>אל הטירה</span></h1>
+      <p class="lead">טפסו בסולמות, התחמקו ממה שנזרק עליכם, הביסו את הבוסים, והצילו את הנסיך או הנסיכה מראש הטירה.</p>
+      <div class="worlds" aria-label="העולמות במשחק">
+        <span style="--c:#4cd964">היער המכושף</span>
+        <span style="--c:#2b7fff">קמפוס בר-אילן</span>
+        <span style="--c:#b49cff">מערת הקריסטלים</span>
+        <span style="--c:#ff3e8a">חומות הטירה</span>
+      </div>
+      <div class="how">
+        <div><b>תנועה</b><span>חצים או A D · בנייד: חצים משמאל</span></div>
+        <div><b>טיפוס</b><span>↑ ↓ ליד סולם</span></div>
+        <div><b>קפיצה</b><span>רווח · מעל מכשול = +30</span></div>
+        <div><b>יריה</b><span>X או J · יורים באויבים ובמכשולים</span></div>
+      </div>
+      <div class="row">
+        <button class="btn primary" id="go-login">יוצאים למסע</button>
+        <button class="btn" id="go-board">לוח מובילים</button>
+      </div>
+      <p class="fine" id="mode-note"></p>
+    </div>
+  </section>
+
+  <!-- nickname + character -->
+  <section id="login" class="screen" hidden>
+    <form class="panel" id="login-form" novalidate>
+      <h2>מי יוצא למסע?</h2>
+      <label class="field">
+        <span>כינוי (2–16 תווים)</span>
+        <input id="nick" maxlength="16" autocomplete="nickname" placeholder="למשל: מלך הסולמות" required>
+      </label>
+      <fieldset class="choose">
+        <legend>הגיבור/ה שלך</legend>
+        <label class="card"><input type="radio" name="hero" value="boy"><canvas data-hero="boy" width="150" height="170"></canvas><span>סטודנט</span></label>
+        <label class="card"><input type="radio" name="hero" value="girl"><canvas data-hero="girl" width="150" height="170"></canvas><span>סטודנטית</span></label>
+      </fieldset>
+      <fieldset class="pills">
+        <legend>את מי מצילים?</legend>
+        <label><input type="radio" name="rescue" value="princess"><span>את הנסיכה</span></label>
+        <label><input type="radio" name="rescue" value="prince"><span>את הנסיך</span></label>
+      </fieldset>
+      <p class="error" id="login-error" role="alert"></p>
+      <div class="row">
+        <button class="btn primary" type="submit" id="start-btn">מתחילים לשחק</button>
+        <button class="btn ghost" type="button" data-back>חזרה</button>
+      </div>
+      <p class="fine">שומרים רק את הכינוי והניקוד. בלי שם, מייל או פרטים אישיים.</p>
+    </form>
+  </section>
+
+  <!-- pause -->
+  <section id="pause" class="screen" hidden>
+    <div class="panel small">
+      <h2>המשחק מושהה</h2>
+      <div class="row col">
+        <button class="btn primary" id="resume">ממשיכים</button>
+        <button class="btn ghost" id="quit">יציאה לתפריט</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- game over / victory -->
+  <section id="over" class="screen" hidden>
+    <div class="panel">
+      <h2 id="over-title">נגמרו החיים</h2>
+      <p class="big-score" id="over-score">0</p>
+      <p class="fine" id="over-status"></p>
+      <ol class="board" id="over-board"></ol>
+      <div class="row">
+        <button class="btn primary" id="again">משחקים שוב</button>
+        <button class="btn ghost" data-back>תפריט</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- leaderboard -->
+  <section id="board" class="screen" hidden>
+    <div class="panel">
+      <h2>לוח המובילים</h2>
+      <ol class="board" id="board-list"></ol>
+      <div class="row"><button class="btn ghost" data-back>חזרה</button></div>
+    </div>
+  </section>
+
+  <div id="rotate"><div><span>📱↻</span><p>סובבו את הטלפון לרוחב</p></div></div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
