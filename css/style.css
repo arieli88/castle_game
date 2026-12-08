@@ -46,6 +46,9 @@ button { font: inherit; cursor: pointer; }
 .panel.small { width: min(360px, 100%); }
 h2 { font-family: var(--display); font-weight: 400; font-size: clamp(28px, 5vw, 38px); margin: 0 0 14px; color: var(--sun); text-shadow: 0 3px 0 var(--ink); }
 .lead { font-size: 17px; line-height: 1.55; margin: 6px auto 16px; max-width: 46ch; color: #f3e8ff; }
+.hero-panel { position: relative; }
+.bsd { position: absolute; top: 12px; right: 18px; font-size: 14px; font-weight: 700; color: #c9b8ef; }
+.credit { margin-top: 4px; color: #ffd23f; font-weight: 700; }
 .fine { font-size: 13.5px; color: #c9b8ef; margin: 12px 0 0; line-height: 1.5; }
 
 /* the logo is the one loud thing: an extruded sticker title */
