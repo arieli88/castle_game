@@ -21,12 +21,12 @@ const HAZ = { boulder: { r: 18, hp: 2, bounce: 0 }, book: { r: 13, hp: 1, bounce
 const BOSS = {
   troll: { w: 80, h: 165, shot: 'pebble' }, prof: { w: 62, h: 160, shot: 'bin' },
   golem: { w: 90, h: 160, shot: 'shard' }, wizard: { w: 70, h: 190, shot: 'fire' },
-  nightlec: { w: 60, h: 175, shot: 'bin' }, blackhole: { w: 110, h: 150, shot: 'bin' },
+  nightlec: { w: 60, h: 175, shot: 'plane' }, blackhole: { w: 110, h: 150, shot: 'pebble' },
 };
-const BINARY = ['110', '111', '1000011']; // 6, 7 and 67
+const BINARY = ['110', '111', '1000011']; // 6, 7 and 67: only the professor (boss 1) uses them
 const TAUNTS = {
   troll: ['גררר!', 'סלע בשבילך!', 'אף אחד לא עובר!'],
-  prof: ['בוחן פתע!', 'אין הארכות!', 'זה יהיה במבחן!', 'איפה העבודה?!', 'המבחן בחומר פתוח… לא!'],
+  prof: ['110!', '111!', '1000011!', '110… 111!', 'בוחן פתע!', 'זה יהיה במבחן!'],
   golem: ['קררררק…', 'רוּוּם…', 'קריסטלים!'],
   wizard: ['חה חה חה!', 'לעולם לא תגיעו!', 'הכלוב שלי!'],
   nightlec: ['כזה מן…', 'פייתון!', 'תקשורת מחשבים!', 'בהצלחה לכם תלמידים!', 'כזה מן… פייתון!'],
@@ -75,10 +75,20 @@ export class Game {
   // ---------- lifecycle ----------
   start(hero, rescue, level = 0) {
     this.hero = hero; this.rescue = rescue;
-    this.score = 0; this.lives = 4; this.levelIdx = level;
+    this.score = 0; this.lives = 4; this.levelIdx = level; this.god = false; this.cheated = false;
     this.in.reset(); this.paused = false;
     this.load(level);
     this.running = true;
+  }
+  // cheats: jump to a level / toggle god mode. Cheated runs are not saved to the leaderboard.
+  skipTo(i) {
+    if (!this.running || this.state === 'dying' || !LEVELS[i]) return;
+    this.cheated = true; this.paused = false; this.levelIdx = i; this.load(i);
+  }
+  toggleGod() {
+    if (!this.running) return;
+    this.god = !this.god; this.cheated = true;
+    this.text(this.p.x, this.p.y - 110, this.god ? 'GOD MODE' : 'GOD OFF', '#ffd23f', 28);
   }
   quit() { this.running = false; this.paused = false; stopMusic(); }
   load(i) {
@@ -105,7 +115,7 @@ export class Game {
   finish(win) {
     this.running = false;
     stopMusic();
-    this.hooks.onEnd?.({ win, score: Math.round(this.score), level: this.levelIdx + 1, hero: this.hero });
+    this.hooks.onEnd?.({ win, score: Math.round(this.score), level: this.levelIdx + 1, hero: this.hero, cheated: this.cheated });
   }
 
   // ---------- update ----------
@@ -220,7 +230,7 @@ export class Game {
   }
   hurtPlayer() {
     const p = this.p;
-    if (p.inv > 0 || this.state !== 'play') return;
+    if (p.inv > 0 || this.god || this.state !== 'play') return;
     // the shield blocks every hit until its timer runs out; inv only throttles the effect
     if (p.shield > 0) { p.inv = 0.4; sfx('shield'); this.burst(p.x, p.y - 44, 12, ['#22e4ff', '#fff'], 260); return; }
     this.lives--; p.inv = 2.5; p.hurtT = 0.45; this.shake = 12; sfx('hurt');
@@ -644,6 +654,7 @@ export class Game {
     for (let i = 0; i < Math.max(3, this.lives); i++) A.drawHeart(c, 30 + i * 30, 30, 1.25, i < this.lives ? '#ff3e6c' : 'rgba(255,255,255,.18)');
     this.label(c, `${Math.round(this.score).toLocaleString('en-US')}`, W - 20, 30, 28, '#ffd23f', 'right', 900);
     this.label(c, `שלב ${this.levelIdx + 1}/4 · ${this.L.def.name}`, W / 2, 26, 18, '#fff');
+    if (this.god) this.label(c, 'GOD', Math.max(3, this.lives) * 30 + 34, 30, 20, '#ffd23f', 'left', 900);
     if (this.L.def.papers) {
       const s = Math.ceil(this.examT), urgent = s <= 10 && Math.floor(t * 4) % 2;
       const txt = s > 0 ? `⏱ המבחן ב-AI מתחיל בעוד ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : '📝 המבחן התחיל! הדפים נופלים!';
