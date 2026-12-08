@@ -31,18 +31,24 @@ export async function signIn() {
   return cred.user.uid;
 }
 
+// One row per player: the doc id is the anonymous uid (kept by Firebase in this browser),
+// so playing again updates the same row. The row keeps the best score; the nickname is always the latest.
 export async function saveScore({ nickname, score, level, hero }) {
   const entry = { nickname, score: Math.max(0, Math.min(200000, Math.round(score))), level, hero };
   if (!online) {
     const list = JSON.parse(localStorage.getItem(LOCAL_KEY) || '[]');
-    list.push({ ...entry, createdAt: Date.now() });
-    list.sort((a, b) => b.score - a.score);
-    localStorage.setItem(LOCAL_KEY, JSON.stringify(list.slice(0, 50)));
+    const old = list.find((r) => r.nickname === nickname);
+    const best = old && old.score >= entry.score ? old : { ...entry, createdAt: Date.now() };
+    const next = [best, ...list.filter((r) => r !== old)].sort((x, y) => y.score - x.score);
+    localStorage.setItem(LOCAL_KEY, JSON.stringify(next.slice(0, 50)));
     return;
   }
   const { auth, db, store } = await load();
   if (!auth.currentUser) await signIn();
-  await store.addDoc(store.collection(db, 'scores'), { ...entry, uid: auth.currentUser.uid, createdAt: store.serverTimestamp() });
+  const uid = auth.currentUser.uid, ref = store.doc(db, 'scores', uid);
+  const old = (await store.getDoc(ref)).data();
+  const best = old && old.score >= entry.score ? { ...entry, score: old.score, level: old.level, hero: old.hero } : entry;
+  await store.setDoc(ref, { ...best, uid, createdAt: store.serverTimestamp() });
 }
 
 export async function topScores(n = 10) {

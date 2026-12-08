@@ -100,17 +100,30 @@ muteBtn.addEventListener('click', () => { initAudio(); toggleMute(); syncMute();
 $('#btn-pause').addEventListener('click', (e) => { game.setPaused(true); e.currentTarget.blur(); });
 $('#resume').addEventListener('click', () => game.setPaused(false));
 $('#quit').addEventListener('click', () => { game.quit(); $('#pause').hidden = true; show('start'); playMusic('menu'); });
+// cheats: hold = (or +) together with -, then press 1-4 to jump to that level, or 0 for god mode
+const held = new Set();
+const PLUS = ['Equal', 'NumpadAdd'], MINUS = ['Minus', 'NumpadSubtract'];
+addEventListener('keydown', (e) => {
+  held.add(e.code);
+  if (!game.running || e.repeat || !PLUS.some((k) => held.has(k)) || !MINUS.some((k) => held.has(k))) return;
+  const d = /^(?:Digit|Numpad)(\d)$/.exec(e.code)?.[1];
+  if (d === '0') game.toggleGod();
+  else if (d >= '1' && d <= '4') game.skipTo(Number(d) - 1);
+});
+addEventListener('keyup', (e) => held.delete(e.code));
+addEventListener('blur', () => held.clear());
 document.addEventListener('visibilitychange', () => { if (document.hidden && game.running) game.setPaused(true); });
 
 // ---------- results ----------
-async function onEnd({ win, score, level, hero }) {
+async function onEnd({ win, score, level, hero, cheated }) {
   show('over');
   playMusic('menu');
   $('#over-title').textContent = win ? `קיבלתם את הדיפלומה! 🎓 והצלתם את ${RESCUE_NAME[prefs.rescue]}` : `נגמרו החיים בשלב ${level}`;
   $('#over-score').textContent = score.toLocaleString('en-US');
   const status = $('#over-status');
-  status.textContent = 'שומרים את התוצאה…';
   lastEntry = { nickname: prefs.nickname, score, level, hero };
+  if (cheated) { status.textContent = 'שיחקתם עם צ׳יטים, אז התוצאה לא נשמרה.'; renderBoard($('#over-board'), lastEntry); return; }
+  status.textContent = 'שומרים את התוצאה…';
   try {
     await withTimeout(saveScore(lastEntry), 10000);
     status.textContent = online ? 'התוצאה נשמרה בלוח המובילים.' : 'התוצאה נשמרה בדפדפן הזה.';
@@ -132,7 +145,7 @@ async function renderBoard(el, mine) {
   let marked = false;
   list.forEach((r, i) => {
     const li = document.createElement('li');
-    if (mine && !marked && r.nickname === mine.nickname && r.score === mine.score) { li.className = 'mine'; marked = true; }
+    if (mine && !marked && r.nickname === mine.nickname) { li.className = 'mine'; marked = true; }
     const cell = (cls, text) => Object.assign(document.createElement('span'), { className: cls, textContent: text });
     li.append(cell('rank', String(i + 1)), cell('name', r.nickname), cell('lvl', r.level >= 4 ? 'שלב 4 🏰' : `שלב ${r.level}`), cell('pts', Number(r.score).toLocaleString('en-US')));
     el.append(li);
