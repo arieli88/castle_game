@@ -109,16 +109,35 @@ legend { font-weight: 700; margin-bottom: 8px; padding: 0; }
 
 /* results */
 .big-score { font-family: var(--display); font-size: clamp(46px, 9vw, 72px); margin: 0; color: var(--cyan); text-shadow: 0 4px 0 var(--ink); }
-.board { list-style: none; padding: 0; margin: 14px 0 10px; text-align: start; counter-reset: r; max-height: 46vh; overflow-y: auto; }
-.board li { display: grid; grid-template-columns: 34px 1fr auto auto; gap: 10px; align-items: center; padding: 8px 12px; border-radius: 12px; font-weight: 700; }
-.board li:nth-child(odd) { background: rgba(255, 255, 255, .06); }
-.board li.mine { background: rgba(255, 210, 63, .22); outline: 2px solid var(--sun); }
+.board { list-style: none; padding: 0; margin: 10px 0; text-align: start; display: grid; grid-template-columns: 1fr; gap: 4px 10px; max-height: 60vh; overflow-y: auto; }
+.board li { display: grid; grid-template-columns: 30px 1fr auto auto; gap: 8px; align-items: center; padding: 7px 10px; border-radius: 12px; font-weight: 700; background: rgba(255, 255, 255, .06); }
+.board li.mine { background: rgba(255, 210, 63, .22); outline: 2px solid var(--sun); outline-offset: -2px; }
 .board .rank { font-family: var(--display); color: var(--sun); font-size: 20px; text-align: center; }
 .board .lvl { font-size: 12.5px; color: #c9b8ef; }
 .board .pts { font-variant-numeric: tabular-nums; color: var(--cyan); direction: ltr; }
 .board .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.board .empty { display: block; text-align: center; color: #c9b8ef; }
-.board .myrank { display: block; text-align: center; margin-top: 6px; background: rgba(255, 210, 63, .22); outline: 2px solid var(--sun); outline-offset: -2px; color: var(--sun); }
+.board .empty { display: block; grid-column: 1 / -1; text-align: center; color: #c9b8ef; background: none; }
+/* the player's place, shown outside the table */
+.myrank { display: inline-block; margin: 6px auto 0; padding: 5px 14px; border-radius: 999px; font-weight: 800; color: var(--ink); background: var(--sun); box-shadow: 0 3px 0 var(--ink); }
+@media (max-width: 559px) { .board li { padding: 5px 10px; } .board .rank { font-size: 17px; } }
+/* wider screens: two columns, 1-5 on the right and 6-10 beside them */
+@media (min-width: 560px) {
+  .board { grid-template-columns: 1fr 1fr; grid-template-rows: repeat(5, auto); grid-auto-flow: column; }
+}
+/* phone held sideways: wider panel, three tight columns, so nothing needs scrolling */
+@media (max-height: 500px) and (min-width: 640px) {
+  #over .panel, #board .panel { width: min(900px, 100%); }
+  .board { grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(4, auto); margin: 6px 0; max-height: none; }
+  .board li { padding: 4px 8px; gap: 6px; grid-template-columns: 24px 1fr auto auto; font-size: 14px; }
+  .board .rank { font-size: 16px; } .board .lvl { font-size: 11px; }
+  #over .panel, #board .panel { padding: 10px 16px; }
+  #over h2, #board h2 { font-size: 22px; margin-bottom: 0; }
+  #over .big-score { font-size: 38px; line-height: 1.1; }
+  #over .fine { margin-top: 0; }
+  .myrank { margin-top: 2px; padding: 3px 12px; font-size: 14px; }
+  #over .btn, #board .btn { padding: 6px 18px; font-size: 17px; }
+  #over .row, #board .row { margin-top: 0; }
+}
 
 /* ---------- in-game buttons ---------- */
 /* sits under the score, in the canvas' top-right corner */

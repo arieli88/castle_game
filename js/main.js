@@ -153,12 +153,12 @@ async function renderBoard(el, mine) {
     li.append(cell('rank', String(i + 1)), cell('name', r.nickname), cell('lvl', r.level >= 4 ? 'שלב 4 🏰' : `שלב ${r.level}`), cell('pts', Number(r.score).toLocaleString('en-US')));
     el.append(li);
   });
-  // players outside the top list still see where they stand
+  // players outside the top list see their place in a badge above the table
+  const badge = el.previousElementSibling;
+  badge.hidden = true;
   try {
     const r = prefs.nickname && (await withTimeout(myRank(prefs.nickname), 8000));
-    if (r && r.rank > list.length) {
-      el.append(Object.assign(document.createElement('li'), { className: 'myrank', textContent: `המקום שלך: ${r.rank} מתוך ${r.total}` }));
-    }
+    if (r && r.rank > list.length) { badge.textContent = `המקום שלך: ${r.rank} מתוך ${r.total}`; badge.hidden = false; }
   } catch (ex) { console.warn('rank failed', ex); }
 }
 
