@@ -76,7 +76,8 @@ export function makeWorld(key, L) {
     };
   }
 
-  if (key === 'campus') {
+  if (key === 'campus' || key === 'night') {
+    const night = key === 'night';
     const clouds = Array.from({ length: 7 }, () => ({ x: rng() * (W + 300), y: 30 + rng() * 160, s: 8 + rng() * 14, w: 70 + rng() * 80 }));
     const skyline = Array.from({ length: 20 }, (_, i) => ({ x: i * 50, w: 40 + rng() * 30, h: 40 + rng() * 120 }));
     const buildings = [
@@ -90,34 +91,54 @@ export function makeWorld(key, L) {
     const SAY = ['יש מועד ב׳?', 'מי הביא סיכומים?', 'ChatGPT לא עזר!', 'מה יהיה במבחן?', 'הגשתי ב-23:59!', 'אני אוהב AI', 'איפה אולם 301?'];
     const students = Array.from({ length: 11 }, (_, i) => ({ x: rng() * W, d: rng() < 0.5 ? 1 : -1, s: 18 + rng() * 25, c: `hsl(${Math.floor(rng() * 360)},70%,55%)`, bag: `hsl(${Math.floor(rng() * 360)},60%,45%)`, skin: ['#f1c19b', '#d9a27c', '#a86b4a', '#f6cfae'][i % 4], hair: ['#3b2314', '#111', '#8a3b16', '#e0b04a'][Math.floor(rng() * 4)], laptop: rng() < 0.35, say: i % 3 === 0 ? SAY[i % SAY.length] : null, p: rng() * 12 }));
     const bgPapers = scatter(26, 0.45);
+    const bats = Array.from({ length: 7 }, () => ({ x: rng() * W, y: 40 + rng() * 220, s: 40 + rng() * 60, p: rng() * 6 }));
+    const fogs = Array.from({ length: 7 }, (_, k) => ({ x: rng() * (W + 400), y: H * 0.25 + k * 55, s: 10 + rng() * 18, r: 180 + rng() * 120 }));
+    let nextFlash = 6;
+    if (night) {
+      world.ticker = '🎃 ליל כל הקדושים בקמפוס · הספרייה פתוחה עד חצות · לא ללכת לבד בערפל!';
+      const front = world.drawFront;
+      world.drawFront = (ctx, t) => {
+        ctx.save(); ctx.globalCompositeOperation = 'lighter';
+        fogs.forEach((f) => glowDot(ctx, ((f.x + t * f.s) % (W + 400)) - 200, f.y + Math.sin(t * 0.5 + f.r) * 20, f.r, 'rgba(120,125,160,.16)'));
+        ctx.restore();
+        front(ctx, t);
+      };
+    }
     world.drawBack = (ctx, camY, t) => {
       const sky = ctx.createLinearGradient(0, 0, 0, H);
-      sky.addColorStop(0, '#2b7fff'); sky.addColorStop(0.6, `hsl(${195 + Math.sin(t * 0.2) * 10},90%,72%)`); sky.addColorStop(1, '#ffe2b0');
+      if (night) { sky.addColorStop(0, '#05030f'); sky.addColorStop(0.6, '#1d0f3a'); sky.addColorStop(1, '#3a1840'); }
+      else { sky.addColorStop(0, '#2b7fff'); sky.addColorStop(0.6, `hsl(${195 + Math.sin(t * 0.2) * 10},90%,72%)`); sky.addColorStop(1, '#ffe2b0'); }
       ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H);
-      ctx.save(); ctx.globalCompositeOperation = 'lighter'; glowDot(ctx, 820, 90 + par(camY, 0.03), 140, 'rgba(255,240,180,.8)'); ctx.restore();
-      ctx.fillStyle = '#fff8d6'; ctx.beginPath(); ctx.arc(820, 90 + par(camY, 0.03), 42, 0, TAU); ctx.fill();
+      const my = 90 + par(camY, 0.03);
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; glowDot(ctx, 820, my, 140, night ? 'rgba(210,220,255,.5)' : 'rgba(255,240,180,.8)'); ctx.restore();
+      ctx.fillStyle = night ? '#eef0ff' : '#fff8d6'; ctx.beginPath(); ctx.arc(820, my, 42, 0, TAU); ctx.fill();
+      if (night) { ctx.fillStyle = 'rgba(150,150,190,.5)'; [[-12, -8, 9], [14, 10, 7], [8, -18, 5]].forEach(([a, b, r]) => { ctx.beginPath(); ctx.arc(820 + a, my + b, r, 0, TAU); ctx.fill(); }); }
       clouds.forEach((c) => {
         const x = ((c.x + t * c.s) % (W + 300)) - 150, y = c.y + par(camY, 0.06);
-        ctx.fillStyle = 'rgba(255,255,255,.9)';
+        ctx.fillStyle = night ? 'rgba(40,30,70,.75)' : 'rgba(255,255,255,.9)';
         for (let k = 0; k < 4; k++) { ctx.beginPath(); ctx.arc(x + k * c.w * 0.25, y - (k % 2) * 14, c.w * 0.22, 0, TAU); ctx.fill(); }
       });
+      if (night) bats.forEach((b) => {
+        const x = ((b.x + t * b.s) % (W + 80)) - 40, y = b.y + Math.sin(t * 3 + b.p) * 10 + par(camY, 0.08), f = Math.sin(t * 18 + b.p) * 6;
+        ctx.fillStyle = '#0a0418'; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 10, y - 4 - f); ctx.lineTo(x - 5, y + 2); ctx.lineTo(x, y + 3); ctx.lineTo(x + 5, y + 2); ctx.lineTo(x + 10, y - 4 - f); ctx.closePath(); ctx.fill();
+      });
       const sy = H * 0.62 + par(camY, 0.09);
-      ctx.fillStyle = 'rgba(90,120,170,.55)';
+      ctx.fillStyle = night ? 'rgba(20,12,40,.85)' : 'rgba(90,120,170,.55)';
       skyline.forEach((b) => ctx.fillRect(b.x, sy - b.h, b.w, b.h + 400));
       const by = H * 0.93 + par(camY, 0.2);
       buildings.forEach((b) => {
-        const top = by - b.h;
+        const top = by - b.h, wall = night ? shade(b.c, -0.72) : b.c;
         if (b.type === 'round') {
           ctx.beginPath(); ctx.moveTo(b.x, by + 300); ctx.lineTo(b.x, top + 40); ctx.quadraticCurveTo(b.x + b.w / 2, top - 40, b.x + b.w, top + 40); ctx.lineTo(b.x + b.w, by + 300); ctx.closePath();
-          ctx.fillStyle = b.c; ctx.fill(); ctx.strokeStyle = '#a89d86'; ctx.lineWidth = 2; ctx.stroke();
-          ctx.fillStyle = 'rgba(60,140,220,.55)';
+          ctx.fillStyle = wall; ctx.fill(); ctx.strokeStyle = night ? '#120a24' : '#a89d86'; ctx.lineWidth = 2; ctx.stroke();
+          ctx.fillStyle = night ? 'rgba(255,170,70,.35)' : 'rgba(60,140,220,.55)';
           for (let k = 0; k < 9; k++) ctx.fillRect(b.x + 12 + k * 21, top + 50, 12, 90);
         } else {
-          ctx.fillStyle = b.c; ctx.fillRect(b.x, top, b.w, b.h + 300);
-          ctx.fillStyle = shade('#e9e1cf', -0.2); ctx.fillRect(b.x, top, b.w, 6);
+          ctx.fillStyle = wall; ctx.fillRect(b.x, top, b.w, b.h + 300);
+          ctx.fillStyle = shade('#e9e1cf', night ? -0.8 : -0.2); ctx.fillRect(b.x, top, b.w, 6);
           for (let r = 0; r < Math.floor(b.h / 26) - 1; r++) for (let c = 0; c < Math.floor(b.w / 24); c++) {
-            const lit = hash(b.x + r * 13 + c * 7) > 0.7;
-            ctx.fillStyle = lit ? '#ffe9a0' : 'rgba(60,130,210,.6)';
+            const lit = hash(b.x + r * 13 + c * 7) > (night ? 0.86 : 0.7);
+            ctx.fillStyle = lit ? (night ? `rgba(255,190,90,${0.7 + Math.sin(t * 7 + r + c) * 0.2})` : '#ffe9a0') : night ? '#120c22' : 'rgba(60,130,210,.6)';
             ctx.fillRect(b.x + 8 + c * 24, top + 16 + r * 26, 14, 16);
           }
         }
@@ -145,16 +166,28 @@ export function makeWorld(key, L) {
       });
       palms.forEach((p) => {
         const x = p.x, y = by + 10;
-        ctx.strokeStyle = '#7a5230'; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(x, y + 200); ctx.quadraticCurveTo(x + 10, y - p.h / 2, x + 4, y - p.h); ctx.stroke();
+        ctx.strokeStyle = night ? '#140c22' : '#7a5230'; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(x, y + 200); ctx.quadraticCurveTo(x + 10, y - p.h / 2, x + 4, y - p.h); ctx.stroke();
         for (let k = 0; k < 6; k++) {
           const a = (k / 6) * TAU + Math.sin(t + k) * 0.08;
-          ctx.strokeStyle = k % 2 ? '#2f9e44' : '#40c057'; ctx.lineWidth = 6;
+          ctx.strokeStyle = night ? '#0e0a1c' : k % 2 ? '#2f9e44' : '#40c057'; ctx.lineWidth = 6;
           ctx.beginPath(); ctx.moveTo(x + 4, y - p.h); ctx.quadraticCurveTo(x + 4 + Math.cos(a) * 30, y - p.h - 22, x + 4 + Math.cos(a) * 50, y - p.h + Math.abs(Math.sin(a)) * 16 + 6); ctx.stroke();
         }
       });
       const ly = H + 5 + par(camY, 0.36);
-      ctx.fillStyle = '#5cbf5a'; ctx.fillRect(0, ly - 40, W, 500);
-      ctx.fillStyle = '#c9bfa8'; ctx.fillRect(0, ly - 22, W, 12);
+      ctx.fillStyle = night ? '#16261f' : '#5cbf5a'; ctx.fillRect(0, ly - 40, W, 500);
+      ctx.fillStyle = night ? '#2a2540' : '#c9bfa8'; ctx.fillRect(0, ly - 22, W, 12);
+      if (night) {
+        // jack-o'-lanterns and graves on the lawn, lightning now and then
+        for (let x = 40; x < W; x += 120) {
+          const gx = x + hash(x) * 40;
+          if (hash(x + 3) > 0.5) { rrect(ctx, gx - 12, ly - 58, 24, 30, 10); ctx.fillStyle = '#4a4560'; ctx.fill(); ctx.strokeStyle = '#120a24'; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = '#2a2540'; ctx.fillRect(gx - 5, ly - 48, 10, 2); ctx.fillRect(gx - 1, ly - 52, 2, 10); }
+          else { ctx.save(); ctx.globalCompositeOperation = 'lighter'; glowDot(ctx, gx, ly - 36, 34, `rgba(255,140,30,${0.45 + Math.sin(t * 9 + x) * 0.15})`); ctx.restore(); ctx.beginPath(); ctx.ellipse(gx, ly - 36, 13, 11, 0, 0, TAU); ctx.fillStyle = '#e8761a'; ctx.fill(); ctx.fillStyle = '#ffe066'; ctx.fillRect(gx - 7, ly - 40, 4, 4); ctx.fillRect(gx + 3, ly - 40, 4, 4); ctx.fillRect(gx - 6, ly - 33, 12, 3); }
+        }
+        nextFlash -= 1 / 60;
+        if (nextFlash <= 0) { world.flash = 0.8; world.thunder = true; nextFlash = 7 + rng() * 8; }
+        world.flash = Math.max(0, world.flash - 0.03);
+        return;
+      }
       students.forEach((s) => {
         const x = ((s.x + t * s.s * s.d) % (W + 60) + W + 60) % (W + 60) - 30, y = ly - 20, b = Math.abs(Math.sin(t * 8 + s.p)) * 2, st = Math.sin(t * 8 + s.p) * 3;
         ctx.strokeStyle = OUT; ctx.lineWidth = 1.5;
@@ -205,6 +238,76 @@ export function makeWorld(key, L) {
       const lava = Math.max(0, 1 - (camMax - camY) / 400);
       if (lava > 0) { const lg = ctx.createLinearGradient(0, H - 160, 0, H); lg.addColorStop(0, 'rgba(255,60,0,0)'); lg.addColorStop(1, `rgba(255,90,20,${0.45 * lava})`); ctx.fillStyle = lg; ctx.fillRect(0, H - 160, W, 160); }
       ctx.restore();
+    };
+  }
+
+  if (key === 'petah') {
+    const stars = scatter(90, 0.15);
+    const debris = Array.from({ length: 16 }, (_, i) => ({ a: rng() * TAU, r0: rng(), s: 0.04 + rng() * 0.05, w: 6 + rng() * 14, h: 4 + rng() * 8, c: ['#8b90ad', '#c9b49a', '#a3e635', '#7c3aed', '#ff5c7a', '#ffd23f'][i % 6] }));
+    const towers = Array.from({ length: 11 }, (_, i) => ({ x: i * 90 - 10 + rng() * 20, w: 56 + rng() * 30, h: 120 + rng() * 170, sign: i === 2 ? 'פתח תקווה' : i === 7 ? 'אם המושבות' : null }));
+    const flags = [0, 1, 2, 3, 4];
+    world.drawBack = (ctx, camY, t) => {
+      const g = ctx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, '#030010'); g.addColorStop(0.55, '#24104a'); g.addColorStop(1, '#5a1f3a');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      stars.forEach((s) => { const y = s.y + par(camY, 0.15); if (y < 0 || y > H) return; ctx.globalAlpha = 0.3 + 0.5 * Math.abs(Math.sin(t * 2 * s.s + s.p)); ctx.fillStyle = '#fff'; ctx.fillRect(s.x, y, 2, 2); });
+      ctx.globalAlpha = 1;
+      // the black hole over the city
+      const hx = W * 0.5, hy = 120 + par(camY, 0.04);
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      glowDot(ctx, hx, hy, 260, 'rgba(140,60,255,.45)');
+      for (let i = 0; i < 6; i++) {
+        ctx.beginPath(); ctx.ellipse(hx, hy, 120 + i * 22, 26 + i * 6, -0.18, 0, TAU);
+        ctx.strokeStyle = `hsla(${(15 + i * 22 + t * 30) % 360},100%,${65 - i * 5}%,${0.7 - i * 0.1})`; ctx.lineWidth = 9 - i; ctx.stroke();
+      }
+      glowDot(ctx, hx, hy, 110, 'rgba(255,160,70,.7)');
+      ctx.restore();
+      ctx.beginPath(); ctx.arc(hx, hy, 72, 0, TAU); ctx.fillStyle = '#000'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = '#ffb35c'; ctx.stroke();
+      // junk spiralling into it
+      debris.forEach((d) => {
+        const k = (d.r0 + t * d.s) % 1, r = 420 * (1 - k) + 70, a = d.a + k * 9;
+        ctx.save(); ctx.translate(hx + Math.cos(a) * r, hy + Math.sin(a) * r * 0.45); ctx.rotate(a * 2); ctx.globalAlpha = Math.min(1, (1 - k) * 3);
+        ctx.fillStyle = d.c; ctx.fillRect(-d.w / 2, -d.h / 2, d.w, d.h); ctx.restore();
+      });
+      ctx.globalAlpha = 1;
+      // the city, leaning toward the hole
+      const by = H * 0.95 + par(camY, 0.2);
+      towers.forEach((b) => {
+        const cx = b.x + b.w / 2;
+        ctx.save(); ctx.translate(cx, by); ctx.rotate(((hx - cx) / W) * 0.18 + Math.sin(t * 1.5 + b.x) * 0.01);
+        ctx.fillStyle = '#1a1230'; ctx.fillRect(-b.w / 2, -b.h, b.w, b.h + 300);
+        ctx.fillStyle = '#2a2048'; ctx.fillRect(-b.w / 2, -b.h, b.w, 5);
+        for (let r = 0; r < Math.floor(b.h / 22) - 1; r++) for (let c = 0; c < Math.floor(b.w / 16); c++) {
+          if (hash(b.x + r * 17 + c * 5) < 0.55) continue;
+          ctx.fillStyle = hash(b.x * 3 + r + c) > 0.8 ? '#a3e635' : '#ffcf7a'; ctx.fillRect(-b.w / 2 + 6 + c * 16, -b.h + 12 + r * 22, 8, 10);
+        }
+        if (b.sign) {
+          ctx.font = '700 15px Rubik, Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = 'rtl';
+          const tw = ctx.measureText(b.sign).width + 16;
+          rrect(ctx, -tw / 2, -b.h - 30, tw, 24, 6); ctx.fillStyle = '#7c3aed'; ctx.fill(); ctx.fillStyle = '#fff'; ctx.fillText(b.sign, 0, -b.h - 17);
+        }
+        ctx.restore();
+      });
+      // stadium of the made-up club, with floodlights and waving flags
+      const sx = W - 170, sy = by - 40;
+      ctx.beginPath(); ctx.moveTo(sx - 120, sy + 300); ctx.lineTo(sx - 110, sy - 40); ctx.quadraticCurveTo(sx, sy - 70, sx + 110, sy - 40); ctx.lineTo(sx + 120, sy + 300); ctx.closePath();
+      ctx.fillStyle = '#2b1f4a'; ctx.fill(); ctx.strokeStyle = '#a3e635'; ctx.lineWidth = 3; ctx.stroke();
+      for (const fx of [sx - 115, sx + 115]) {
+        ctx.fillStyle = '#3a3050'; ctx.fillRect(fx - 3, sy - 130, 6, 100);
+        ctx.save(); ctx.globalCompositeOperation = 'lighter'; glowDot(ctx, fx, sy - 132, 60, 'rgba(230,255,200,.5)'); ctx.restore();
+        ctx.fillStyle = '#f4ffe0'; ctx.fillRect(fx - 12, sy - 140, 24, 10);
+      }
+      flags.forEach((i) => {
+        const fx = sx - 80 + i * 40, fy = sy - 60, wv = Math.sin(t * 6 + i) * 5;
+        ctx.fillStyle = '#ddd'; ctx.fillRect(fx, fy - 30, 2, 32);
+        ctx.beginPath(); ctx.moveTo(fx + 2, fy - 30); ctx.quadraticCurveTo(fx + 12, fy - 34 + wv, fx + 24, fy - 28 + wv); ctx.lineTo(fx + 24, fy - 16 + wv); ctx.quadraticCurveTo(fx + 12, fy - 20 + wv, fx + 2, fy - 16); ctx.closePath();
+        ctx.fillStyle = i % 2 ? '#7c3aed' : '#a3e635'; ctx.fill();
+      });
+      ctx.font = '800 14px Rubik, Arial'; ctx.textAlign = 'center'; ctx.direction = 'rtl'; ctx.fillStyle = '#a3e635'; ctx.fillText('אצטדיון כוכבי החור השחור', sx, sy - 6);
+      // road
+      const ry = H + 5 + par(camY, 0.36);
+      ctx.fillStyle = '#26222f'; ctx.fillRect(0, ry - 40, W, 500);
+      ctx.fillStyle = '#ffd23f'; for (let x = (-t * 120) % 60; x < W; x += 60) ctx.fillRect(x, ry - 14, 30, 4);
     };
   }
 
@@ -267,7 +370,12 @@ export function makeWorld(key, L) {
       rrect(ctx, x1 - 2, y - 4, w + 4, 9, 5); ctx.fillStyle = '#4cd964'; ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#7dff8c';
       for (let x = x1 + 4; x < x2 - 4; x += 9) { const hh = 4 + hash(x * 3 + y) * 5; ctx.beginPath(); ctx.moveTo(x, y - 2); ctx.lineTo(x + 2 + Math.sin(t * 2 + x) * 1.5, y - 2 - hh); ctx.lineTo(x + 4, y - 2); ctx.fill(); }
-    } else if (key === 'campus') {
+    } else if (key === 'petah') {
+      rrect(ctx, x1, y, w, h, 3); ctx.fillStyle = '#2f2c3a'; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = OUT; ctx.stroke();
+      ctx.fillStyle = '#ffd23f'; for (let x = x1 + 14; x < x2 - 30; x += 46) ctx.fillRect(x, y + h / 2 - 1, 24, 3);
+      ctx.fillStyle = '#9aa0b5'; ctx.fillRect(x1, y - 3, w, 6);
+      ctx.fillStyle = '#d9dce6'; for (let x = x1; x < x2 - 10; x += 24) ctx.fillRect(x, y - 3, 12, 6);
+    } else if (key === 'campus' || key === 'night') {
       rrect(ctx, x1, y, w, h, 3); ctx.fillStyle = '#6b3f22'; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = OUT; ctx.stroke();
       ctx.save(); ctx.beginPath(); ctx.rect(x1 + 4, y + 4, w - 8, h - 7); ctx.clip();
       let x = x1 + 4;
@@ -295,8 +403,9 @@ export function makeWorld(key, L) {
 
   world.drawLadder = (ctx, l, t) => {
     const top = l.top - 4, bot = l.bottom, x = l.x;
-    const rail = key === 'forest' ? '#2f9e44' : key === 'campus' ? '#8a5530' : key === 'cave' ? '#d9b98a' : '#8b90ad';
-    const rung = key === 'forest' ? '#51cf66' : key === 'campus' ? '#b07a45' : key === 'cave' ? '#e8d1a8' : '#b8bdd6';
+    const wood = key === 'campus' || key === 'night';
+    const rail = key === 'forest' ? '#2f9e44' : wood ? '#8a5530' : key === 'cave' ? '#d9b98a' : '#8b90ad';
+    const rung = key === 'forest' ? '#51cf66' : wood ? '#b07a45' : key === 'cave' ? '#e8d1a8' : '#b8bdd6';
     ctx.lineCap = 'round';
     for (const sx of [-14, 14]) {
       ctx.strokeStyle = OUT; ctx.lineWidth = 7; ctx.beginPath(); ctx.moveTo(x + sx, top); ctx.lineTo(x + sx, bot); ctx.stroke();
@@ -339,6 +448,39 @@ export function makeWorld(key, L) {
         ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.moveTo(x - 2, y - 19); ctx.quadraticCurveTo(x + 2 + Math.sin(t * 4 + v) * 2, y - 24, x - 1, y - 30); ctx.stroke();
       } else { // stack of books
         for (let k = 0; k < 3; k++) { rrect(ctx, x - 12 + k * 2, y - 8 - k * 7, 24 - k * 3, 7, 1.5); ctx.fillStyle = `hsl(${(v * 37 + k * 90) % 360},70%,50%)`; ctx.fill(); ctx.strokeStyle = OUT; ctx.lineWidth = 1.5; ctx.stroke(); }
+      }
+    } else if (key === 'night') {
+      if (kind === 0) { // jack-o'-lantern
+        ctx.save(); ctx.globalCompositeOperation = 'lighter'; glowDot(ctx, x, y - 12, 36, `rgba(255,140,30,${0.5 + Math.sin(t * 9 + v) * 0.15})`); ctx.restore();
+        ctx.beginPath(); ctx.ellipse(x, y - 11, 14, 11, 0, 0, TAU); ctx.fillStyle = '#ff8a1f'; ctx.fill(); ctx.strokeStyle = OUT; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = '#3f7a2a'; ctx.fillRect(x - 2, y - 26, 4, 6);
+        ctx.fillStyle = '#ffe066'; ctx.beginPath(); ctx.moveTo(x - 8, y - 12); ctx.lineTo(x - 5, y - 17); ctx.lineTo(x - 2, y - 12); ctx.moveTo(x + 2, y - 12); ctx.lineTo(x + 5, y - 17); ctx.lineTo(x + 8, y - 12); ctx.fill();
+        ctx.fillRect(x - 7, y - 8, 14, 3);
+      } else if (kind === 1) { // gravestone with student humour
+        const RIP = ['מועד א׳', 'השינה שלי', 'הממוצע', 'חיי חברה', 'הגשה בזמן'];
+        rrect(ctx, x - 17, y - 34, 34, 34, 12); ctx.fillStyle = '#5a5570'; ctx.fill(); ctx.strokeStyle = OUT; ctx.lineWidth = 2; ctx.stroke();
+        ctx.font = '700 8px Rubik, Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = 'rtl'; ctx.fillStyle = '#d9d5ea';
+        ctx.fillText('ז״ל', x, y - 24); ctx.fillText(RIP[v % RIP.length], x, y - 13);
+      } else { // candle
+        ctx.fillStyle = '#efe6d0'; ctx.fillRect(x - 3, y - 16, 6, 14);
+        ctx.save(); ctx.globalCompositeOperation = 'lighter'; glowDot(ctx, x, y - 20, 22, 'rgba(255,190,90,.6)'); ctx.restore();
+        ctx.beginPath(); ctx.moveTo(x - 3, y - 16); ctx.quadraticCurveTo(x + Math.sin(t * 15 + v) * 2, y - 28, x + 3, y - 16); ctx.closePath(); ctx.fillStyle = '#ffd23f'; ctx.fill();
+      }
+    } else if (key === 'petah') {
+      if (kind === 0) { // street lamp
+        ctx.fillStyle = '#4a4560'; ctx.fillRect(x - 2.5, y - 56, 5, 54); ctx.fillRect(x - 2.5, y - 56, 16, 4);
+        ctx.save(); ctx.globalCompositeOperation = 'lighter'; glowDot(ctx, x + 12, y - 48, 40, 'rgba(255,210,120,.55)'); ctx.restore();
+        ctx.fillStyle = '#fff2c0'; ctx.fillRect(x + 7, y - 53, 10, 5);
+      } else if (kind === 1) { // trash bin
+        rrect(ctx, x - 9, y - 22, 18, 22, 3); ctx.fillStyle = '#2f7a4a'; ctx.fill(); ctx.strokeStyle = OUT; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = '#1f5a34'; ctx.fillRect(x - 11, y - 25, 22, 5);
+      } else { // street sign
+        const SIGNS = ['פקק בז׳בוטינסקי', 'הקו הסגול', 'חניה לתושבים', 'גרעינים 10₪', 'יציאה ← אין'];
+        const msg = SIGNS[v % SIGNS.length];
+        ctx.fillStyle = '#9aa0b5'; ctx.fillRect(x - 2, y - 40, 4, 38);
+        ctx.font = '700 11px Rubik, Arial'; ctx.direction = 'rtl'; const w = ctx.measureText(msg).width + 14;
+        rrect(ctx, x - w / 2, y - 56, w, 20, 4); ctx.fillStyle = '#1f6f4a'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(msg, x, y - 45);
       }
     } else if (key === 'cave') {
       const hue = (v * 13 + t * 40) % 360;

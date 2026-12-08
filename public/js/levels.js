@@ -3,15 +3,15 @@ export const W = 960, H = 540, ROW_H = 160, PLAT_H = 22;
 const START_X = 250; // clear of the phone d-pad in the bottom-left corner
 
 export const LEVELS = [
-  { key: 'forest', name: 'היער המכושף', rows: 7, seed: 7, gapChance: 0.3, floats: 2, walkerChance: 0.55, walker: 'goblin', flyers: 3, flyer: 'wasp',
-    boss: 'troll', bossName: 'טרול היער', bossHp: 16, hazard: 'boulder', throwEvery: 3.0, hazardSpeed: 150, powers: ['spread', 'heart', 'shield'],
-    tip: 'הטרול מגלגל סלעים. קפצו מעליהם או ירו בהם!' },
-  { key: 'campus', name: 'קמפוס בר-אילן', rows: 8, seed: 12, gapChance: 0.3, floats: 2, walkerChance: 0.9, walker: ['exam', 'lecturer'], flyers: 4, flyer: 'clock',
-    boss: 'prof', bossName: "פרופ' דדליין", bossHp: 24, hazard: 'book', throwEvery: 2.6, hazardSpeed: 165, papers: true, powers: ['coffee', 'rapid', 'heart', 'spread'],
+  { key: 'campus', name: 'קמפוס בר-אילן', rows: 7, seed: 12, gapChance: 0.3, floats: 2, walkerChance: 0.8, walker: ['exam', 'lecturer'], flyers: 3, flyer: 'clock',
+    boss: 'prof', bossName: "פרופ' דדליין", bossHp: 20, hazard: 'book', throwEvery: 2.8, hazardSpeed: 155, papers: true, powers: ['coffee', 'rapid', 'heart', 'shield'],
     tip: "פרופ' דדליין זורק ספרים, מרצים זורקים מבחנים, והשעון מתקתק עד המבחן!" },
-  { key: 'cave', name: 'מערת הקריסטלים', rows: 8, seed: 21, gapChance: 0.35, floats: 3, walkerChance: 0.7, walker: 'beetle', flyers: 5, flyer: 'bat',
-    boss: 'golem', bossName: 'גולם הקריסטל', bossHp: 30, hazard: 'crystal', throwEvery: 2.4, hazardSpeed: 175, stalactites: true, powers: ['shield', 'spread', 'heart', 'rapid'],
-    tip: 'כשהתקרה רועדת, נטיף עומד ליפול. זוזו!' },
+  { key: 'night', name: 'בר-אילן בלילה', rows: 8, seed: 31, gapChance: 0.3, floats: 2, walkerChance: 0.85, walker: ['zombie', 'jack'], flyers: 5, flyer: ['ghost', 'bat'],
+    boss: 'pumpking', bossName: 'מלך הדלעות', bossHp: 28, hazard: 'pumpkin', throwEvery: 2.5, hazardSpeed: 170, rain: 'spider', rainEvery: [0.7, 1.3], powers: ['shield', 'spread', 'heart', 'rapid'],
+    tip: 'ערפל בקמפוס… זומבים של שבוע מבחנים, עכבישים מהתקרה, ומלך הדלעות מחכה למעלה!' },
+  { key: 'petah', name: 'פתח תקווה – החור השחור', rows: 8, seed: 44, gapChance: 0.35, floats: 3, walkerChance: 0.85, walker: 'fan', flyers: 5, flyer: 'pigeon',
+    boss: 'blackhole', bossName: 'החור השחור', bossHp: 34, hazard: 'ball', throwEvery: 2.3, hazardSpeed: 180, rain: 'cup', rainEvery: [0.5, 1.0], pull: true, powers: ['shield', 'spread', 'heart', 'rapid', 'coffee'],
+    tip: 'פתח תקווה נבלעת! אוהדי "כוכבי החור השחור" זורקים כוסות, והחור מושך אליו!' },
   { key: 'castle', name: 'חומות הטירה', rows: 9, seed: 5, gapChance: 0.35, floats: 2, walkerChance: 0.75, walker: 'knight', flyers: 5, flyer: 'ghost',
     boss: 'wizard', bossName: 'המכשף האפל', bossHp: 40, hazard: 'barrel', throwEvery: 2.2, hazardSpeed: 185, fireballs: true, final: true, powers: ['spread', 'shield', 'heart', 'rapid', 'heart'],
     tip: 'המכשף האפל כלא את {who} ואת הדיפלומה שלך בראש הטירה!' },
@@ -111,7 +111,7 @@ export function buildLevel(idx) {
   if (idx > 0) walkers.push({ type: pick(def.walker), x: W * 0.6, y: rows[0].y, x1: 300, x2: W - 40 });
   for (let k = 0; k < def.flyers; k++) {
     const r = rows[1 + Math.floor(rng() * (n - 2))];
-    flyers.push({ type: def.flyer, x: R(100, W - 100), y0: r.y - 80, ph: rng() * 6 });
+    flyers.push({ type: pick(def.flyer),x: R(100, W - 100), y0: r.y - 80, ph: rng() * 6 });
   }
 
   return {
