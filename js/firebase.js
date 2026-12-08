@@ -58,3 +58,23 @@ export async function topScores(n = 10) {
   const snap = await store.getDocs(q);
   return snap.docs.map((d) => d.data());
 }
+
+// This player's place on the whole board, from their best row: { rank, total }, or null if they have no row yet.
+// Uses count queries, so it costs about one read each no matter how many players there are.
+export async function myRank(nickname) {
+  if (!online) {
+    const list = JSON.parse(localStorage.getItem(LOCAL_KEY) || '[]');
+    const me = list.find((r) => r.nickname === nickname);
+    return me ? { rank: list.filter((r) => r.score > me.score).length + 1, total: list.length } : null;
+  }
+  const { auth, db, store } = await load();
+  if (!auth.currentUser) return null;
+  const me = (await store.getDoc(store.doc(db, 'scores', auth.currentUser.uid))).data();
+  if (!me) return null;
+  const col = store.collection(db, 'scores');
+  const [above, all] = await Promise.all([
+    store.getCountFromServer(store.query(col, store.where('score', '>', me.score))),
+    store.getCountFromServer(col),
+  ]);
+  return { rank: above.data().count + 1, total: all.data().count };
+}

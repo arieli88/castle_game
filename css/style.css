@@ -118,6 +118,7 @@ legend { font-weight: 700; margin-bottom: 8px; padding: 0; }
 .board .pts { font-variant-numeric: tabular-nums; color: var(--cyan); direction: ltr; }
 .board .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .board .empty { display: block; text-align: center; color: #c9b8ef; }
+.board .myrank { display: block; text-align: center; margin-top: 6px; background: rgba(255, 210, 63, .22); outline: 2px solid var(--sun); outline-offset: -2px; color: var(--sun); }
 
 /* ---------- in-game buttons ---------- */
 /* sits under the score, in the canvas' top-right corner */
