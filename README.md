@@ -24,6 +24,13 @@ python -m http.server 5173 --directory public
 
 לבדיקה מקומית אפשר להתחיל משלב מסוים: http://localhost:5173/?level=2 (קמפוס בר-אילן). זה עובד רק ב-localhost, לא באתר המפורסם.
 
+## GitHub Pages
+המשחק פורסם גם בכתובת https://arieli88.github.io/castle_game/ מתוך הענף `gh-pages`, שמכיל רק את `public/`. אחרי שינוי ב-`main`, מעדכנים את האתר כך:
+```
+git subtree split --prefix public -b gh-pages
+git push -f origin gh-pages
+```
+
 ## חיבור Firebase
 1. ב-Firebase Console: יוצרים פרויקט, ואז Web App ומעתיקים את `firebaseConfig`.
 2. מדביקים אותו ב-`public/js/firebase-config.js`.
