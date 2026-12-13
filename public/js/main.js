@@ -93,6 +93,8 @@ function startGame() {
 }
 
 // ---------- in game ----------
+// Ctrl+W (Ctrl shoots, W aims up) closes the tab and a page can't block it; ask before leaving instead
+addEventListener('beforeunload', (e) => { if (game.running) { e.preventDefault(); e.returnValue = ''; } });
 const muteBtn = $('#btn-mute');
 const syncMute = () => { muteBtn.textContent = isMuted() ? '🔇' : '🔊'; muteBtn.setAttribute('aria-label', isMuted() ? 'הפעלת סאונד' : 'השתקה'); };
 syncMute();

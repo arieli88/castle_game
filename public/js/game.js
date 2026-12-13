@@ -47,12 +47,12 @@ export class Game {
     this.in = input; this.hooks = hooks;
     this.running = false; this.paused = false; this.t = 0; this.acc = 0;
     this.resize();
-    addEventListener('resize', () => this.resize());
+    new ResizeObserver(() => this.resize()).observe(canvas); // also catches the phone layout (side columns, rotation)
     this.last = performance.now();
     requestAnimationFrame(this.frame);
   }
   resize() {
-    const r = this.cv.getBoundingClientRect();
+    const r = { width: this.cv.clientWidth, height: this.cv.clientHeight }; // layout size, also right when the page is rotated
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     this.cv.width = Math.max(1, Math.round(r.width * dpr));
     this.cv.height = Math.max(1, Math.round(r.height * dpr));
@@ -232,9 +232,10 @@ export class Game {
     angs.forEach((a) => this.bullets.push({ x, y, top, vx: Math.cos(base + a) * 820, vy: Math.sin(base + a) * 820, life: 0.9, hue: (this.t * 300) % 360 }));
     sfx('shoot');
   }
-  hurtPlayer() {
+  hurtPlayer(rolling = false) {
     const p = this.p;
     if (p.inv > 0 || this.god || this.state !== 'play') return;
+    if (p.climbing && !rolling) return; // on a ladder only rolling/falling objects can hit you
     // the shield blocks every hit until its timer runs out; inv only throttles the effect
     if (p.shield > 0) { p.inv = 0.4; sfx('shield'); this.burst(p.x, p.y - 44, 12, ['#22e4ff', '#fff'], 260); return; }
     this.lives--; p.inv = 2.5; p.hurtT = 0.45; this.shake = 12; sfx('hurt');
@@ -329,7 +330,7 @@ export class Game {
       }
       // collide with the player (circle vs box)
       const nx = clamp(h.x, pb.x1, pb.x2), ny = clamp(h.y, pb.y1, pb.y2);
-      if ((nx - h.x) ** 2 + (ny - h.y) ** 2 < (h.r - 3) ** 2) this.hurtPlayer();
+      if ((nx - h.x) ** 2 + (ny - h.y) ** 2 < (h.r - 3) ** 2) this.hurtPlayer(true);
       if (!h.jumped && !p.onGround && !p.climbing && Math.abs(h.x - p.x) < 20 && h.y > p.y && h.y - p.y < 120) {
         h.jumped = true; this.addScore(30, h.x, h.y - 30);
       }
@@ -362,11 +363,14 @@ export class Game {
       if (Math.random() < 0.6) { const list = TAUNTS[b.type]; b.taunt = list[Math.floor(Math.random() * list.length)]; b.tauntT = 2; }
     }
     b.shotTimer -= dt;
-    if (b.shotTimer <= 0 && p.y <= this.L.topY + ROW_H + 5) {
+    // the boss only shoots at its own floor; every third shot is a triple
+    if (b.shotTimer <= 0 && p.y <= this.L.topY + 4) {
       const sx = b.x + b.face * 30, sy = b.y - BOSS[b.type].h * 0.7;
       const dx = p.x - sx, dy = p.y - 40 - sy, d = Math.hypot(dx, dy) || 1, sp = 270;
-      this.shots.push({ x: sx, y: sy, vx: (dx / d) * sp, vy: (dy / d) * sp, kind: BOSS[b.type].shot, txt: BINARY[Math.floor(Math.random() * BINARY.length)], life: 5 });
-      if (phase2 && (b.type === 'wizard' || b.type === 'police')) [-0.3, 0.3].forEach((a) => this.shots.push({ x: sx, y: sy, vx: (Math.cos(a) * dx - Math.sin(a) * dy) / d * sp, vy: (Math.sin(a) * dx + Math.cos(a) * dy) / d * sp, kind: BOSS[b.type].shot, life: 5 }));
+      b.shotN = (b.shotN || 0) + 1;
+      for (const a of b.shotN % 3 === 0 ? [-0.3, 0, 0.3] : [0]) {
+        this.shots.push({ x: sx, y: sy, vx: (Math.cos(a) * dx - Math.sin(a) * dy) / d * sp, vy: (Math.sin(a) * dx + Math.cos(a) * dy) / d * sp, kind: BOSS[b.type].shot, txt: BINARY[Math.floor(Math.random() * BINARY.length)], life: 5 });
+      }
       b.shotTimer = rand(1.6, 2.8) * (phase2 ? 0.7 : 1);
       sfx('throw');
     }
