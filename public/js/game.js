@@ -37,7 +37,7 @@ const TAUNTS = {
 const LECTURER_LINES = ['מי שלא הגיש – נכשל!', 'זה יהיה במבחן!', 'נוכחות חובה!', 'תפתחו את ה-Python', 'בוחן פתע!', 'איפה הפרויקט ב-AI?'];
 const FAN_LINES = [['אוֹלֶה, אוֹלֶה!', 'שופט, משקפיים!', 'יאללה צהובים!', 'צהוב-שחור!'], ['אוֹלֶה, אוֹלֶה!', 'שופט, משקפיים!', 'יאללה אדומים!', 'אדום-לבן!']]; // by team (e.v)
 const PROTEST_LINES = ['גוועלד!', 'עד מתי?!', 'גוועלד!!!', 'עד מתייי?!', 'לא זזים!', 'גוווועלד!'];
-const EXAM_TIME = 90;
+const EXAM_TIME = 150; // 2:30, the levels are twice as wide now
 const POWER_TEXT = { spread: 'יריה משולשת!', rapid: 'יריה מהירה!', shield: 'מגן!', heart: 'חיים נוספים!', coffee: 'קפה! מהירות!' };
 export const RESCUE_NAME = { princess: 'הנסיכה', prince: 'הנסיך' };
 
@@ -510,14 +510,14 @@ export class Game {
     if (this.portal) {
       this.portal.open = Math.min(1, this.portal.open + dt);
       if (Math.abs(p.x - this.portal.x) < 34 && Math.abs(p.y - this.portal.y) < 12) {
-        this.bonus = Math.max(0, Math.round(3000 - this.levelTime * 12));
+        this.bonus = Math.max(0, Math.round(3000 - this.levelTime * 6));
         this.score += this.bonus; this.state = 'clear'; this.stateT = 0; sfx('door'); stopMusic();
       }
     }
     if (this.cage && this.boss.gone) {
       this.cage.open = Math.min(1, this.cage.open + dt * 0.7);
       if (this.cage.open > 0.6 && Math.abs(p.x - this.cage.x) < 90 && Math.abs(p.y - this.cage.y) < 12) {
-        this.bonus = Math.max(0, Math.round(3000 - this.levelTime * 12)) + this.lives * 1000;
+        this.bonus = Math.max(0, Math.round(3000 - this.levelTime * 6)) + this.lives * 1000;
         this.score += this.bonus; this.state = 'rescue'; this.stateT = 0; stopMusic(); sfx('win');
         p.vx = 0; p.face = Math.sign(this.cage.x - p.x) || 1;
       }
