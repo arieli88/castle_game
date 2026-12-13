@@ -37,7 +37,7 @@ const TAUNTS = {
 const LECTURER_LINES = ['מי שלא הגיש – נכשל!', 'זה יהיה במבחן!', 'נוכחות חובה!', 'תפתחו את ה-Python', 'בוחן פתע!', 'איפה הפרויקט ב-AI?'];
 const FAN_LINES = [['אוֹלֶה, אוֹלֶה!', 'שופט, משקפיים!', 'יאללה צהובים!', 'צהוב-שחור!'], ['אוֹלֶה, אוֹלֶה!', 'שופט, משקפיים!', 'יאללה אדומים!', 'אדום-לבן!']]; // by team (e.v)
 const PROTEST_LINES = ['גוועלד!', 'עד מתי?!', 'גוועלד!!!', 'עד מתייי?!', 'לא זזים!', 'גוווועלד!'];
-const EXAM_TIME = 150; // 2:30, the levels are twice as wide now
+const EXAM_TIME = 120; // 2:00, the levels are 1.5x wide
 const POWER_TEXT = { spread: 'יריה משולשת!', rapid: 'יריה מהירה!', shield: 'מגן!', heart: 'חיים נוספים!', coffee: 'קפה! מהירות!' };
 export const RESCUE_NAME = { princess: 'הנסיכה', prince: 'הנסיך' };
 
