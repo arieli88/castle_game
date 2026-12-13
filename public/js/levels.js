@@ -3,19 +3,19 @@ export const W = 960, H = 540, ROW_H = 160, PLAT_H = 22;
 const START_X = 250; // clear of the phone d-pad in the bottom-left corner
 
 export const LEVELS = [
-  { key: 'campus', name: 'קמפוס בר-אילן', rows: 7, seed: 12, gapChance: 0.3, floats: 2, walkerChance: 0.8, walker: ['exam', 'lecturer'], flyers: 6, flyer: 'clock', wide: 2,
+  { key: 'campus', name: 'קמפוס בר-אילן', rows: 7, seed: 12, gapChance: 0.3, floats: 2, walkerChance: 0.8, walker: ['exam', 'lecturer'], flyers: 6, flyer: 'clock', wide: 1.5,
     boss: 'prof', bossName: "פרופ' דדליין", bossHp: 20, hazard: 'book', throwEvery: 3.6, hazardSpeed: 135, papers: true, powers: ['coffee', 'rapid', 'heart', 'shield'],
     tip: "פרופ' דדליין זורק ספרים, מרצים זורקים מבחנים, והשעון מתקתק עד המבחן!" },
-  { key: 'night', name: 'בר-אילן בלילה', rows: 8, seed: 31, gapChance: 0.3, floats: 2, walkerChance: 0.85, walker: ['zombie', 'jack'], flyers: 9, flyer: ['ghost', 'bat'], wide: 2,
+  { key: 'night', name: 'בר-אילן בלילה', rows: 8, seed: 31, gapChance: 0.3, floats: 2, walkerChance: 0.85, walker: ['zombie', 'jack'], flyers: 9, flyer: ['ghost', 'bat'], wide: 1.5,
     boss: 'nightlec', bossName: 'ד״ר כזה-מן', bossHp: 28, hazard: 'pumpkin', throwEvery: 3.2, hazardSpeed: 150, rain: 'spider', rainEvery: [1.2, 2.0], powers: ['shield', 'spread', 'heart', 'rapid'],
     tip: 'ערפל בקמפוס… זומבים של שבוע מבחנים, עכבישים מהתקרה, וד״ר כזה-מן מחכה למעלה עם המקל!' },
-  { key: 'petah', name: 'פתח תקווה – החור השחור', rows: 8, seed: 44, gapChance: 0.35, floats: 3, walkerChance: 0.85, walker: 'fan', flyers: 9, flyer: 'pigeon', wide: 2,
+  { key: 'petah', name: 'פתח תקווה – החור השחור', rows: 8, seed: 44, gapChance: 0.35, floats: 3, walkerChance: 0.85, walker: 'fan', flyers: 9, flyer: 'pigeon', wide: 1.5,
     boss: 'blackhole', bossName: 'החור השחור', bossHp: 34, hazard: 'ball', throwEvery: 3.0, hazardSpeed: 160, rain: 'cup', rainEvery: [1.0, 1.7], pull: true, powers: ['shield', 'spread', 'heart', 'rapid', 'coffee'],
     tip: 'פתח תקווה נבלעת! אוהדים בצהוב-שחור ובאדום-לבן זורקים כוסות, והחור מושך אליו!' },
-  { key: 'road4', name: 'כביש 4 – ההפגנה', rows: 8, seed: 77, gapChance: 0.3, floats: 2, walkerChance: 0.9, walker: 'haredi', flyers: 8, wide: 2, flyer: 'drone',
+  { key: 'road4', name: 'כביש 4 – ההפגנה', rows: 8, seed: 77, gapChance: 0.3, floats: 2, walkerChance: 0.9, walker: 'haredi', flyers: 8, wide: 1.5, flyer: 'drone',
     boss: 'police', bossName: 'השוטר הרכוב', bossHp: 36, hazard: 'tire', throwEvery: 3.0, hazardSpeed: 160, protest: true, powers: ['shield', 'rapid', 'heart', 'spread'],
     tip: 'כביש 4 חסום! כולם צועקים "גוועלד!" ו"עד מתי?!", והשוטר הרכוב מחכה למעלה עם מכת״זית!' },
-  { key: 'castle', name: 'חומות הטירה', rows: 9, seed: 5, gapChance: 0.35, floats: 2, walkerChance: 0.75, walker: 'knight', flyers: 9, wide: 2, flyer: 'ghost',
+  { key: 'castle', name: 'חומות הטירה', rows: 9, seed: 5, gapChance: 0.35, floats: 2, walkerChance: 0.75, walker: 'knight', flyers: 9, wide: 1.5, flyer: 'ghost',
     boss: 'wizard', bossName: 'המכשף האפל', bossHp: 40, hazard: 'barrel', throwEvery: 2.8, hazardSpeed: 165, fireballs: true, final: true, powers: ['spread', 'shield', 'heart', 'rapid', 'heart'],
     tip: 'המכשף האפל כלא את {who} ואת הדיפלומה שלך בראש הטירה!' },
 ];
@@ -36,7 +36,7 @@ const inSeg = (row, x, m) => row.segs.some(([a, b]) => x >= a + m && x <= b - m)
 export function buildLevel(idx) {
   const def = LEVELS[idx], rng = mulberry32(def.seed);
   const n = def.rows, wide = def.wide || 1, LW = W * wide; // wide levels scroll sideways
-  const slices = Array.from({ length: wide }, (_, k) => [k * W, (k + 1) * W]); // one screen-wide slice per k
+  const slices = Array.from({ length: Math.ceil(wide) }, (_, k) => [k * W, Math.min((k + 1) * W, LW)]); // one screen-wide slice per k (last may be half)
   const height = n * ROW_H + 260, groundY = height - 40;
   const R = (a, b) => a + rng() * (b - a);
   const pick = (v) => (Array.isArray(v) ? v[Math.floor(rng() * v.length)] : v);
@@ -59,7 +59,7 @@ export function buildLevel(idx) {
   let prevX = START_X;
   for (let i = 0; i < n - 1; i++) {
     const lo = rows[i], hi = rows[i + 1], last = i === n - 2;
-    const count = last ? 1 : (rng() < 0.45 ? 2 : 1) + (wide - 1);
+    const count = last ? 1 : (rng() < 0.45 ? 2 : 1) + Math.round(wide - 1);
     const placed = [];
     for (let tries = 0; tries < 400 && placed.length < count; tries++) {
       const x = Math.round(R(60, LW - 60));
@@ -96,7 +96,7 @@ export function buildLevel(idx) {
       const [a, b] = wide === 1 ? r.segs[Math.floor(rng() * r.segs.length)] : longest(r.segs, lo, hi); // keeps the old maps of the 1-screen levels
       if (b - a > 260) { const x0 = R(a + 40, b - 190); for (let k = 0; k < 4; k++) coins.push({ x: x0 + k * 38, y: r.y - 32 }); }
     }
-    for (let k = 0; k < 3 * wide; k++) {
+    for (let k = 0; k < Math.round(3 * wide); k++) {
       const [sa, sb] = r.segs[Math.floor(rng() * r.segs.length)];
       const x = R(sa + 30, sb - 30);
       if (!nearLadder(x, r.y - 5, 40)) decor.push({ x, y: r.y, v: Math.floor(rng() * 1000) });
