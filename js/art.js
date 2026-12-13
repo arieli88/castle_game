@@ -99,6 +99,10 @@ export function heroPose(state, phase, t, shooting = false) {
     P.fu = 2.85 + 0.35 * s; P.ff = 3.1 + 0.3 * s; P.bu = 2.85 - 0.35 * s; P.bf = 3.1 - 0.3 * s;
     P.ft = 0.45 + 0.55 * Math.max(0, s); P.fs = P.ft - 0.25 - 1.3 * Math.max(0, s);
     P.bt = 0.45 + 0.55 * Math.max(0, -s); P.bs = P.bt - 0.25 - 1.3 * Math.max(0, -s);
+  } else if (state === 'crouch') { // kneeling crawl: front knee up, back knee on the ground
+    P.bob = 18; P.lean = 0.3;
+    P.ft = 1.3 + 0.18 * s; P.fs = 0; P.bt = 0.3 - 0.18 * s; P.bs = -1.57;
+    P.fu = 0.9; P.ff = 1.5; P.bu = 0.6; P.bf = 1.2;
   } else if (state === 'hurt') {
     P.fu = 2.0; P.ff = 2.7; P.bu = -2.0; P.bf = -2.7; P.ft = 0.5; P.fs = 0; P.bt = -0.4; P.bs = -0.8; P.lean = -0.25;
   } else if (state === 'wave') {

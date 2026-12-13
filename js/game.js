@@ -103,13 +103,13 @@ export class Game {
     this.powerups = L.powerups.map((p) => ({ ...p }));
     this.enemies = [
       ...L.walkers.map((w) => ({ ...w, kind: 'walker', dir: Math.random() < 0.5 ? 1 : -1, hp: ENEMY[w.type].hp, flash: 0, t: Math.random() * 5, v: Math.floor(Math.random() * 4), shootCd: rand(1.5, 3), throwT: 0, sayT: 0 })),
-      ...L.flyers.map((f) => ({ ...f, kind: 'flyer', y: f.y0, yOff: 0, dir: Math.random() < 0.5 ? 1 : -1, hp: ENEMY[f.type].hp, flash: 0, t: f.ph, x1: 60, x2: W - 60, swoop: 0, swoopCd: rand(1, 4) })),
+      ...L.flyers.map((f) => ({ ...f, kind: 'flyer', y: f.y0, yOff: 0, dir: Math.random() < 0.5 ? 1 : -1, hp: ENEMY[f.type].hp, flash: 0, t: f.ph, x1: Math.max(60, f.x - 420), x2: Math.min(L.width - 60, f.x + 420), swoop: 0, swoopCd: rand(1, 4) })),
     ];
     this.hazards = []; this.bullets = []; this.shots = []; this.papers = []; this.stalas = []; this.parts = []; this.texts = [];
     this.boss = { ...L.boss, max: L.boss.hp, timer: 2.2, shotTimer: 3.5, throwT: 0, flash: 0, dead: false, gone: false, deathT: 0, taunt: null, tauntT: 0, t: 0 };
     this.portal = null;
     this.cage = L.def.final ? { x: L.cageX, y: L.topY, open: 0, rx: L.cageX, face: L.boss.face } : null;
-    this.cam = { y: L.height - H }; this.shake = 0;
+    this.cam = { x: 0, y: L.height - H }; this.shake = 0;
     this.state = 'intro'; this.stateT = 0; this.levelTime = 0; this.bonus = 0;
     this.paperT = 1.2; this.stalaT = 3; this.shoutT = 1;
     this.examT = L.def.papers ? EXAM_TIME : 0; this.diploma = null;
@@ -147,9 +147,9 @@ export class Game {
     } else if (this.state === 'rescue') {
       const c = this.cage, tx = p.x - c.face * 46;
       c.rx += clamp(tx - c.rx, -120 * dt, 120 * dt);
-      if (Math.random() < 0.35) this.burst(rand(60, W - 60), this.cam.y + rand(40, 260), 1, ['#ff3e6c', '#ff9ec7'], 60, { type: 'heart', g: -40, life: 2 });
-      if (Math.random() < 0.25) this.burst(rand(40, W - 40), this.cam.y - 20, 1, ['#2a2145'], 40, { type: 'cap', g: 160, life: 3.5 });
-      if (this.stateT % 0.6 < dt) this.firework(rand(120, W - 120), this.cam.y + rand(60, 220));
+      if (Math.random() < 0.35) this.burst(this.cam.x + rand(60, W - 60), this.cam.y + rand(40, 260), 1, ['#ff3e6c', '#ff9ec7'], 60, { type: 'heart', g: -40, life: 2 });
+      if (Math.random() < 0.25) this.burst(this.cam.x + rand(40, W - 40), this.cam.y - 20, 1, ['#2a2145'], 40, { type: 'cap', g: 160, life: 3.5 });
+      if (this.stateT % 0.6 < dt) this.firework(this.cam.x + rand(120, W - 120), this.cam.y + rand(60, 220));
       if (this.stateT > 5.5) this.finish(true);
     }
     // blink
@@ -157,6 +157,8 @@ export class Game {
     this.updateParticles(dt);
     const target = clamp(p.y - H * 0.62, 0, this.L.height - H);
     this.cam.y += (target - this.cam.y) * Math.min(1, dt * 6);
+    const tx = clamp(p.x - W / 2, 0, this.L.width - W); // follows the hero sideways in wide levels
+    this.cam.x += (tx - this.cam.x) * Math.min(1, dt * 6);
     this.shake = Math.max(0, this.shake - dt * 30);
   }
 
@@ -169,7 +171,7 @@ export class Game {
     return best;
   }
   platformUnder(x, footY) { return this.L.platforms.find((pl) => x >= pl.x1 && x <= pl.x2 && Math.abs(pl.y - footY) < 2); }
-  playerBox() { return footBox(this.p.x, this.p.y, 26, 72); }
+  playerBox() { return footBox(this.p.x, this.p.y, 26, this.p.crouch ? 50 : 72); }
 
   updatePlayer(dt) {
     const p = this.p, I = this.in;
@@ -196,10 +198,13 @@ export class Game {
       const lad = this.ladderAt(p.x, p.y);
       // up + fire means "aim up", so it doesn't grab a ladder
       if (lad && ((I.up && !I.fire && p.y > lad.top + 1) || (I.down && p.onGround && Math.abs(p.y - lad.top) < 3))) {
-        p.climbing = lad; p.x = lad.x; p.vx = 0; p.vy = 0; p.onGround = false;
+        p.climbing = lad; p.x = lad.x; p.vx = 0; p.vy = 0; p.onGround = false; p.crouch = false;
         if (I.down) p.y += 3;
         p.state = 'climb';
       } else {
+        // down on the ground (not at a ladder top) = crouch; with left/right = crawl slowly
+        p.crouch = I.down && p.onGround && !jumpHit;
+        if (p.crouch) p.vx = clamp(p.vx, -spd * 0.4, spd * 0.4);
         p.coyote = p.onGround ? 0.1 : p.coyote - dt;
         if (jumpHit && p.coyote > 0) {
           p.vy = -JUMP_V; p.onGround = false; p.coyote = 0; sfx('jump');
@@ -208,15 +213,15 @@ export class Game {
         if (!I.jump && p.vy < -260) p.vy = -260;
         p.vy = Math.min(p.vy + G * dt, 950);
         const prevY = p.y;
-        p.x = clamp(p.x + p.vx * dt, 16, W - 16);
+        p.x = clamp(p.x + p.vx * dt, 16, this.L.width - 16);
         p.y += p.vy * dt;
         const was = p.onGround; p.onGround = false;
         if (p.vy >= 0) {
           const pl = this.landOn(p.x, prevY, p.y, 6);
           if (pl) { p.y = pl.y; p.vy = 0; p.onGround = true; if (!was) { sfx('land'); this.burst(p.x, p.y, 5, ['#fff'], 70, { g: 150, size: 3 }); } }
         }
-        p.state = !p.onGround ? (p.vy < 0 ? 'jump' : 'fall') : Math.abs(p.vx) > 20 ? 'run' : 'idle';
-        if (p.state === 'run') p.phase += (dt * Math.abs(p.vx)) / 22;
+        p.state = !p.onGround ? (p.vy < 0 ? 'jump' : 'fall') : p.crouch ? 'crouch' : Math.abs(p.vx) > 20 ? 'run' : 'idle';
+        if (p.state === 'run' || p.state === 'crouch') p.phase += (dt * Math.abs(p.vx)) / 22;
       }
     }
     if (I.fire && p.cool <= 0 && !p.climbing) this.shoot();
@@ -224,8 +229,8 @@ export class Game {
   shoot() {
     const p = this.p;
     p.cool = p.power.rapid > 0 ? 0.1 : 0.22; p.shootT = 0.16;
-    p.aimUp = this.in.up;
-    const x = p.x + p.face * (p.aimUp ? 9 : 40), y = p.y - (p.aimUp ? 94 : 53);
+    p.aimUp = this.in.up && !p.crouch;
+    const x = p.x + p.face * (p.aimUp ? 9 : 40), y = p.y - (p.aimUp ? 94 : p.crouch ? 30 : 53);
     const base = p.aimUp ? -Math.PI / 2 : p.face > 0 ? 0 : Math.PI;
     const angs = p.power.spread > 0 ? [-0.2, 0, 0.2] : [0];
     const top = p.y <= this.L.topY + 4; // only shots fired from the boss's own floor can hurt it
@@ -335,7 +340,7 @@ export class Game {
         h.jumped = true; this.addScore(30, h.x, h.y - 30);
       }
     }
-    this.hazards = this.hazards.filter((h) => h.hp > 0 && h.y < L.height + 100 && h.x > -60 && h.x < W + 60);
+    this.hazards = this.hazards.filter((h) => h.hp > 0 && h.y < L.height + 100 && h.x > -60 && h.x < L.width + 60);
   }
 
   updateBoss(dt) {
@@ -366,7 +371,7 @@ export class Game {
     // the boss only shoots at its own floor; every third shot is a triple
     if (b.shotTimer <= 0 && p.y <= this.L.topY + 4) {
       const sx = b.x + b.face * 30, sy = b.y - BOSS[b.type].h * 0.7;
-      const dx = p.x - sx, dy = p.y - 40 - sy, d = Math.hypot(dx, dy) || 1, sp = 270;
+      const dx = p.x - sx, dy = p.y - 62 - sy, d = Math.hypot(dx, dy) || 1, sp = 270; // aims at head height: crouch to dodge
       b.shotN = (b.shotN || 0) + 1;
       for (const a of b.shotN % 3 === 0 ? [-0.3, 0, 0.3] : [0]) {
         this.shots.push({ x: sx, y: sy, vx: (Math.cos(a) * dx - Math.sin(a) * dy) / d * sp, vy: (Math.sin(a) * dx + Math.cos(a) * dy) / d * sp, kind: BOSS[b.type].shot, txt: BINARY[Math.floor(Math.random() * BINARY.length)], life: 5 });
@@ -402,7 +407,7 @@ export class Game {
       this.paperT -= dt;
       if (this.paperT <= 0) {
         const kind = L.def.rain || 'paper';
-        this.papers.push({ kind, x: rand(40, W - 40), y: cy - 30, vy: kind === 'spider' ? rand(80, 120) : rand(55, 90), rot: rand(0, 6), flip: rand(0, 6), ph: rand(0, 6), grade: ['F', '56', '43', 'AI', '61', 'SQL'][Math.floor(Math.random() * 6)] });
+        this.papers.push({ kind, x: this.cam.x + rand(40, W - 40), y: cy - 30, vy: kind === 'spider' ? rand(80, 120) : rand(55, 90), rot: rand(0, 6), flip: rand(0, 6), ph: rand(0, 6), grade: ['F', '56', '43', 'AI', '61', 'SQL'][Math.floor(Math.random() * 6)] });
         this.paperT = L.def.rainEvery ? rand(...L.def.rainEvery) : this.examT > 0 ? rand(1.1, 1.9) : rand(0.6, 1.0);
       }
       for (const q of this.papers) {
@@ -417,7 +422,7 @@ export class Game {
       this.stalaT -= dt;
       if (this.stalaT <= 0) {
         this.stalaT = rand(2, 3.4);
-        const x = clamp(p.x + rand(-110, 110), 30, W - 30);
+        const x = clamp(p.x + rand(-110, 110), 30, L.width - 30);
         let ceil = null;
         for (const pl of L.platforms) if (!pl.float && x > pl.x1 + 10 && x < pl.x2 - 10 && pl.y < p.y - 60 && (!ceil || pl.y > ceil.y)) ceil = pl;
         if (ceil) this.stalas.push({ x, y: ceil.y + PLAT_H, len: 36, warn: 0.9, vy: 0 });
@@ -438,7 +443,7 @@ export class Game {
     const b = this.boss;
     for (const u of this.bullets) {
       u.x += u.vx * dt; u.y += u.vy * dt; u.life -= dt;
-      if (u.x < -20 || u.x > W + 20 || u.y < this.cam.y - 40) u.life = 0;
+      if (u.x < this.cam.x - 20 || u.x > this.cam.x + W + 20 || u.y < this.cam.y - 40) u.life = 0;
       if (u.life <= 0) continue;
       for (const e of this.enemies) {
         if (e.hp > 0 && e.box && inBox(u.x, u.y, e.box, 6)) {
@@ -556,7 +561,8 @@ export class Game {
     this.world.drawBack(c, cy, t);
     if (this.world.thunder) { this.world.thunder = false; sfx('thunder'); }
     const sx = this.shake ? rand(-1, 1) * this.shake : 0, sy = this.shake ? rand(-1, 1) * this.shake : 0;
-    c.save(); c.translate(sx, -cy + sy);
+    const cx = this.cam.x;
+    c.save(); c.translate(-cx + sx, -cy + sy);
     const vis = (y, m = 80) => y > cy - m && y < cy + H + m;
 
     for (const l of L.ladders) if (l.bottom > cy - 20 && l.top < cy + H + 20) this.world.drawLadder(c, l, t);
@@ -663,7 +669,7 @@ export class Game {
   }
   bubble(c, x, y, str, t) {
     c.font = '800 17px Rubik, Arial, sans-serif'; c.direction = 'rtl';
-    const w = c.measureText(str).width + 26, bx = clamp(x, w / 2 + 6, W - w / 2 - 6), by = y + Math.sin(t * 4) * 3;
+    const w = c.measureText(str).width + 26, bx = clamp(x, this.cam.x + w / 2 + 6, this.cam.x + W - w / 2 - 6), by = y + Math.sin(t * 4) * 3;
     A.rrect(c, bx - w / 2, by - 18, w, 36, 14); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 3; c.strokeStyle = A.OUT; c.stroke();
     c.beginPath(); c.moveTo(x - 8, by + 16); c.lineTo(x, by + 30); c.lineTo(x + 8, by + 16); c.fillStyle = '#fff'; c.fill();
     c.fillStyle = A.OUT; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(str, bx, by + 1);
