@@ -148,20 +148,26 @@ body.playing #hud-buttons { display: flex; }
 #touch { display: none; }
 body.playing.touch #touch { display: block; }
 #touch .pad, #touch .actions { position: fixed; z-index: 4; bottom: max(14px, env(safe-area-inset-bottom)); }
-#touch .pad { left: max(14px, env(safe-area-inset-left)); width: 168px; height: 150px; }
-#touch .actions { right: max(14px, env(safe-area-inset-right)); display: flex; gap: 14px; align-items: flex-end; }
+#touch .pad {
+  left: max(12px, env(safe-area-inset-left)); width: clamp(150px, 44vh, 210px); aspect-ratio: 1; border-radius: 50%; touch-action: none;
+  background: radial-gradient(circle, rgba(255, 246, 224, .16) 0 22%, rgba(255, 246, 224, .07) 23%); border: 3px solid rgba(26, 15, 46, .55);
+}
+#touch .actions { right: max(12px, env(safe-area-inset-right)); display: flex; gap: 18px; align-items: flex-end; }
 .t-btn {
-  border: 3px solid rgba(26, 15, 46, .9); background: rgba(255, 246, 224, .16); color: #fff; border-radius: 50%;
+  position: relative; border: 3px solid rgba(26, 15, 46, .9); background: rgba(255, 246, 224, .16); color: #fff; border-radius: 50%;
   font-size: 22px; display: grid; place-items: center; touch-action: none; text-shadow: 0 2px 0 var(--ink);
   -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px);
 }
 .t-btn small { font-size: 11px; font-weight: 800; margin-top: -4px; }
 .t-btn.on { background: rgba(255, 210, 63, .75); }
-.pad .t-btn { position: absolute; width: 54px; height: 54px; opacity: .85; }
-.pad .up { top: 0; left: 55px; } .pad .down { bottom: 0; left: 55px; }
-.pad .left { top: 46px; left: 0; } .pad .right { top: 46px; right: 0; }
-.actions .jump { width: 86px; height: 86px; background: rgba(34, 228, 255, .35); font-size: 30px; }
-.actions .fire { width: 76px; height: 76px; margin-bottom: 40px; background: rgba(255, 62, 138, .4); font-size: 28px; }
+/* the d-pad is one touch zone: slide the thumb between directions without lifting it */
+.pad .t-btn { position: absolute; width: 36%; height: 36%; opacity: .85; pointer-events: none; }
+.pad .up { top: 1%; left: 32%; } .pad .down { bottom: 1%; left: 32%; }
+.pad .left { top: 32%; left: 1%; } .pad .right { top: 32%; right: 1%; }
+/* bigger invisible hit area around the action buttons */
+.actions .t-btn::before { content: ''; position: absolute; inset: -14px; border-radius: 50%; }
+.actions .jump { width: clamp(84px, 26vh, 104px); height: clamp(84px, 26vh, 104px); background: rgba(34, 228, 255, .35); font-size: 32px; }
+.actions .fire { width: clamp(76px, 23vh, 92px); height: clamp(76px, 23vh, 92px); margin-bottom: clamp(36px, 12vh, 56px); background: rgba(255, 62, 138, .4); font-size: 30px; }
 
 #rotate { display: none; }
 @media (orientation: portrait) and (pointer: coarse) {

@@ -186,8 +186,9 @@ function drawTorso(ctx, hip, sh, c, t) {
     }
     ctx.fillStyle = shade(c.pants, -0.3); ctx.fillRect(hx - 9, hy - 1, 19, 3.5);
   } else if (c.outfit === 'jacket') {
-    ctx.beginPath(); ctx.moveTo(sx - 4, sy - 2); ctx.lineTo(sx + 7, sy - 2); ctx.lineTo(sx + 2, sy + 15); ctx.closePath(); fs(ctx, '#ffffff', 1.4);
-    ctx.beginPath(); ctx.moveTo(sx + 1.5, sy - 1); ctx.lineTo(sx + 4, sy + 4); ctx.lineTo(sx + 3, sy + 16); ctx.lineTo(sx + 1, sy + 4); ctx.closePath(); fs(ctx, c.tie || '#d7263d', 1.2);
+    const open = c.tie === 'none' ? 4 : 0; // no tie: a wider white shirt shows
+    ctx.beginPath(); ctx.moveTo(sx - 4 - open, sy - 2); ctx.lineTo(sx + 7 + open, sy - 2); ctx.lineTo(sx + 2, sy + 15 + open * 2); ctx.closePath(); fs(ctx, '#ffffff', 1.4);
+    if (c.tie !== 'none') { ctx.beginPath(); ctx.moveTo(sx + 1.5, sy - 1); ctx.lineTo(sx + 4, sy + 4); ctx.lineTo(sx + 3, sy + 16); ctx.lineTo(sx + 1, sy + 4); ctx.closePath(); fs(ctx, c.tie || '#d7263d', 1.2); }
     ctx.strokeStyle = shade(c.top, -0.4); ctx.lineWidth = 1.6; ctx.beginPath();
     ctx.moveTo(sx - 5, sy - 1); ctx.lineTo(sx - 1, sy + 16); ctx.lineTo(hx - 2, hy); ctx.moveTo(sx + 8, sy - 1); ctx.lineTo(sx + 5, sy + 16); ctx.stroke();
     ctx.fillStyle = shade(c.pants, -0.3); ctx.fillRect(hx - 9, hy - 1, 19, 3);
@@ -316,7 +317,27 @@ function drawHead(ctx, x, y, c, o) {
     circ(ctx, x + 11.6, y - 2, 3.6); ctx.fill(); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(x + 10, y - 3); ctx.lineTo(x + 8, y - 3); ctx.moveTo(x, y - 2); ctx.lineTo(x - 4, y - 1); ctx.stroke();
   }
+  if (c.beard) { // full beard under the mouth, from ear to chin
+    ctx.beginPath(); ctx.moveTo(x - 6, y); ctx.quadraticCurveTo(x - 5, y + 20, x + 6, y + 22); ctx.quadraticCurveTo(x + 15, y + 19, x + 14.5, y + 8);
+    ctx.lineTo(x + 12.5, y + 10); ctx.quadraticCurveTo(x + 9, y + 13.5, x + 5, y + 11); ctx.quadraticCurveTo(x + 1, y + 9, x - 1, y + 2); ctx.closePath();
+    fs(ctx, c.beard, 1.8);
+  }
+  if (c.payot) { // sidelock curl in front of the ear
+    ctx.strokeStyle = c.hair; ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(x - 1, y - 5);
+    for (let i = 1; i <= 6; i++) ctx.lineTo(x - 1 + (i % 2 ? 2.6 : -1.4), y - 5 + i * 3.4);
+    ctx.stroke();
+  }
   drawHair(ctx, x, y, c, t, true, o.speed || 0);
+  if (c.hat === 'black') { // wide-brimmed black hat
+    ctx.beginPath(); ctx.moveTo(x - 11, y - 11); ctx.lineTo(x - 10, y - 25); ctx.quadraticCurveTo(x + 1, y - 21, x + 12, y - 25); ctx.lineTo(x + 13, y - 11); ctx.closePath(); fs(ctx, '#17141d', 2);
+    ctx.fillStyle = '#34303c'; ctx.fillRect(x - 10.5, y - 16, 23, 3.5);
+    ell(ctx, x + 1, y - 11, 20, 4.2); fs(ctx, '#17141d', 2);
+  } else if (c.hat === 'police') { // peaked police cap
+    ctx.beginPath(); ctx.moveTo(x - 13, y - 9); ctx.quadraticCurveTo(x - 14, y - 24, x + 1, y - 25); ctx.quadraticCurveTo(x + 16, y - 24, x + 14, y - 9); ctx.closePath(); fs(ctx, '#1b2d55', 2);
+    ctx.fillStyle = '#e8e8ee'; ctx.fillRect(x - 12, y - 13, 26, 3);
+    ell(ctx, x + 13, y - 9, 9, 3, 0.15); fs(ctx, '#0d0d12', 1.8);
+    starPath(ctx, x + 2, y - 18, 4, 1.8); fs(ctx, '#ffd23f', 1);
+  }
   if (c.crown) drawCrown(ctx, x + 1, y, c.crown, t);
   if (o.gradCap) drawGradCap(ctx, x + 1, y - 13, 1, -0.12);
 }
@@ -932,5 +953,105 @@ export function drawBlackHole(ctx, x, y, face, t, k) {
   ctx.restore();
 }
 
-export const ENEMY_DRAW = { goblin: drawGoblin, exam: drawExamMonster, lecturer: drawLecturer, beetle: drawBeetle, knight: drawKnight, wasp: drawWasp, clock: drawClock, bat: drawBat, ghost: drawGhost, jack: drawJack, zombie: drawZombie, fan: drawFan, pigeon: drawPigeon };
-export const BOSS_DRAW = { troll: drawTroll, prof: drawProf, golem: drawGolem, wizard: drawWizard, nightlec: drawNightLec, blackhole: drawBlackHole };
+export const ENEMY_DRAW = { goblin: drawGoblin, exam: drawExamMonster, lecturer: drawLecturer, beetle: drawBeetle, knight: drawKnight, wasp: drawWasp, clock: drawClock, bat: drawBat, ghost: drawGhost, jack: drawJack, zombie: drawZombie, fan: drawFan, pigeon: drawPigeon, haredi: drawHaredi, drone: drawDrone };
+export const BOSS_DRAW = { troll: drawTroll, prof: drawProf, golem: drawGolem, wizard: drawWizard, nightlec: drawNightLec, blackhole: drawBlackHole, police: drawPoliceHorse };
+
+// ---------- Route 4 protest (made-up characters) ----------
+const SUIT = { pants: '#17141d', top: '#17141d', shoes: '#0b0b0e', outfit: 'jacket', tie: 'none', hairStyle: 'short' };
+const HAREDIM = [
+  { ...SUIT, skin: '#f0c8a8', hair: '#1a1410', eye: '#3a2a1a', hat: 'black', beard: '#1a1410', payot: true },
+  { ...SUIT, skin: '#e8b996', hair: '#8f8f9a', eye: '#3a4a6a', hat: 'black', beard: '#c9c9d2', glasses: true },
+  { ...SUIT, skin: '#f3d0b4', hair: '#a8441a', eye: '#2f6b3a', hat: 'black', beard: '#b5501f', payot: true },
+  { ...SUIT, skin: '#e2b08c', hair: '#241a14', eye: '#3a2a1a', hat: 'black', payot: true }, // young, no beard
+];
+// in the protest level the hero dresses the same: black suit, white shirt (and a hat and sidelocks for the boy)
+export const PROTEST_HERO = {
+  boy: { ...HEROES.boy, ...SUIT, scarf: null, backpack: null, hat: 'black', payot: true },
+  girl: { ...HEROES.girl, top: '#17141d', pants: '#17141d', skirt: '#24202c', shoes: '#0b0b0e', outfit: 'jacket', tie: 'none', scarf: null, backpack: null },
+};
+export function drawHaredi(ctx, x, y, face, t, v = 0) {
+  const P = heroPose('run', t * 5, t), w = Math.sin(t * 9 + v) * 0.3;
+  P.fu = 2.8 + w; P.ff = 3.1 + w; // fist in the air
+  drawPerson(ctx, x, y, face, HAREDIM[v % HAREDIM.length], P, { t, s: 0.92, speed: 50, expression: 'wow', blink: (t + v) % 3.3 < 0.12 });
+}
+export function drawDrone(ctx, x, y, face, t) {
+  ctx.save(); ctx.translate(x, y);
+  ctx.strokeStyle = OUT; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-20, -4); ctx.lineTo(20, -4); ctx.stroke();
+  for (const px of [-20, 20]) { ell(ctx, px, -8, 11 * Math.abs(Math.sin(t * 40 + px)), 2); ctx.fillStyle = 'rgba(220,230,255,.7)'; ctx.fill(); }
+  rrect(ctx, -12, -6, 24, 13, 5); fs(ctx, '#e9ecf4', 2);
+  ctx.fillStyle = '#1b2d55'; ctx.fillRect(-12, 0, 24, 3);
+  const on = Math.floor(t * 6) % 2;
+  glow(ctx, -6, -7, 9, on ? '#2f7dff' : '#ff2d55', 0.9); glow(ctx, 6, -7, 9, on ? '#ff2d55' : '#2f7dff', 0.9);
+  circ(ctx, 0, 9, 3.5); fs(ctx, '#222', 1.5);
+  ctx.restore();
+}
+export function drawTire(ctx, x, y, r, rot, t) {
+  ctx.save(); ctx.translate(x, y);
+  glow(ctx, 0, -r * 0.6, r * 1.6, 'rgba(255,120,30,1)', 0.35);
+  for (let i = 0; i < 3; i++) { // flames stay upright while the tire rolls
+    const fx = (i - 1) * r * 0.55, h = r * (1 + 0.35 * Math.sin(t * 14 + i * 2));
+    ctx.beginPath(); ctx.moveTo(fx - 5, -r * 0.6); ctx.quadraticCurveTo(fx + Math.sin(t * 10 + i) * 4, -r * 0.6 - h * 1.4, fx + 5, -r * 0.6); ctx.closePath();
+    ctx.fillStyle = i === 1 ? '#ffd23f' : '#ff6a1f'; ctx.fill();
+  }
+  ctx.rotate(rot);
+  circ(ctx, 0, 0, r); fs(ctx, '#1d1b22', 2.4);
+  circ(ctx, 0, 0, r * 0.45); fs(ctx, '#8b90ad', 2);
+  ctx.strokeStyle = '#3a3742'; ctx.lineWidth = 2;
+  for (let i = 0; i < 8; i++) { const a = (i * TAU) / 8; ctx.beginPath(); ctx.moveTo(Math.cos(a) * r * 0.62, Math.sin(a) * r * 0.62); ctx.lineTo(Math.cos(a) * r * 0.92, Math.sin(a) * r * 0.92); ctx.stroke(); }
+  ctx.restore();
+}
+export function drawWater(ctx, x, y, ang, t) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+  glow(ctx, 0, 0, 22, 'rgba(90,190,255,1)', 0.45);
+  ctx.beginPath(); ctx.moveTo(14, 0); ctx.quadraticCurveTo(4, -9, -16, -2 + Math.sin(t * 30) * 1.5); ctx.quadraticCurveTo(4, 9, 14, 0); ctx.closePath();
+  fs(ctx, '#5cc8ff', 2);
+  ell(ctx, 6, -2, 4, 1.6); ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fill();
+  ctx.restore();
+}
+// level 4 boss: a mounted police officer on a giant horse, with a water cannon
+const COP = { skin: '#e2a77f', hair: '#2a1d14', hairStyle: 'short', top: '#4f7fc4', pants: '#1b2a4a', shoes: '#0d0d12', eye: '#3a2a1a', hat: 'police' };
+export function drawPoliceHorse(ctx, x, y, face, t, k) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(face * 1.3, 1.3);
+  const step = Math.sin(t * 5), rear = k > 0 ? Math.sin(k * Math.PI) : 0; // rears up when it throws
+  ctx.rotate(-rear * 0.22);
+  const horse = '#6b4226', dark = '#4a2c18', mane = '#22150c';
+  // tail
+  ctx.beginPath(); ctx.moveTo(-52, -100); ctx.quadraticCurveTo(-78, -90 + step * 4, -70, -52); ctx.quadraticCurveTo(-62, -80, -48, -92); ctx.closePath(); fs(ctx, mane, 2);
+  // legs (back pair darker)
+  const leg = (lx, ph, col, front) => {
+    const lift = front ? rear * 22 : 0, a = Math.sin(t * 5 + ph) * 0.25;
+    const knee = [lx + Math.sin(a) * 18 + lift * 0.6, -50 - lift], hoof = [knee[0] + Math.sin(-a * 0.6) * 20 + lift * 0.4, -6 - lift * 1.4];
+    limb(ctx, [[lx, -80], knee, hoof], 11, col);
+    rrect(ctx, hoof[0] - 7, hoof[1] - 2, 14, 8, 2); fs(ctx, '#1a1410', 1.8);
+  };
+  leg(-38, 1.6, dark, false); leg(34, 0, dark, true);
+  // body
+  ell(ctx, 0, -92, 60, 28); const g = ctx.createLinearGradient(0, -120, 0, -64); g.addColorStop(0, shade(horse, 0.2)); g.addColorStop(1, dark); fs(ctx, g);
+  leg(-30, 0, horse, false); leg(42, 1.6, horse, true);
+  // neck and head
+  ctx.beginPath(); ctx.moveTo(30, -112); ctx.quadraticCurveTo(48, -150, 62, -162); ctx.lineTo(78, -150); ctx.quadraticCurveTo(66, -118, 52, -84); ctx.closePath(); fs(ctx, horse, 2.5);
+  ctx.save(); ctx.translate(76, -160); ctx.rotate(0.55); ell(ctx, 10, 0, 24, 12); fs(ctx, horse, 2.5);
+  ell(ctx, 30, 2, 7, 8); fs(ctx, shade(horse, -0.15), 1.8); circ(ctx, 31, -1, 1.6); ctx.fillStyle = OUT; ctx.fill();
+  ctx.restore();
+  ctx.beginPath(); ctx.moveTo(64, -172); ctx.lineTo(66, -186); ctx.lineTo(72, -171); ctx.closePath(); fs(ctx, horse, 2);
+  eye(ctx, 78, -165, 3, 3.6, '#2a1a10');
+  // mane
+  ctx.beginPath(); ctx.moveTo(30, -114); for (let i = 0; i <= 6; i++) ctx.lineTo(32 + i * 5.5 + (i % 2 ? -7 : 0), -118 - i * 8 + Math.sin(t * 6 + i) * 2); ctx.lineTo(66, -168); ctx.quadraticCurveTo(48, -146, 38, -110); ctx.closePath(); fs(ctx, mane, 2);
+  // police saddle cloth
+  rrect(ctx, -28, -122, 46, 34, 5); fs(ctx, '#1b2d55', 2.2);
+  ctx.fillStyle = '#ffd23f'; ctx.fillRect(-28, -96, 46, 4);
+  ctx.font = '800 10px Rubik, Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = 'rtl'; ctx.fillStyle = '#fff';
+  ctx.save(); ctx.scale(face, 1); ctx.fillText('משטרה', -5 * face, -108); ctx.restore();
+  // water tank and hose
+  rrect(ctx, -56, -126, 22, 30, 7); fs(ctx, '#c7ccd9', 2); ctx.fillStyle = '#5cc8ff'; ctx.fillRect(-52, -110, 14, 10);
+  // rider holding the nozzle forward
+  const P = heroPose('idle', 0, t);
+  P.ft = 1.45; P.fs = 0.15; P.bt = 1.3; P.bs = 0.05; P.fu = 1.45 - rear * 0.4; P.ff = 1.55 - rear * 0.4; P.bu = 1.3; P.bf = 1.6;
+  drawPerson(ctx, -2, -86, 1, COP, P, { t, s: 1, expression: k > 0 ? 'focus' : 'happy', blink: t % 2.8 < 0.12 });
+  const hand = [22, -125 + rear * 6];
+  ctx.strokeStyle = '#2a2a33'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-45, -126); ctx.quadraticCurveTo(-6, -150, hand[0], hand[1]); ctx.stroke();
+  rrect(ctx, hand[0] - 4, hand[1] - 5, 26, 10, 3); fs(ctx, '#8b90ad', 2); rrect(ctx, hand[0] + 20, hand[1] - 6, 6, 12, 2); fs(ctx, '#ffd23f', 1.6);
+  // flashing police light over the cap
+  const on = Math.floor(t * 5) % 2; glow(ctx, 2, -190, 14, on ? '#2f7dff' : '#ff2d55', 0.7);
+  ctx.restore();
+}
