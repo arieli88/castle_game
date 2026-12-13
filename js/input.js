@@ -37,7 +37,9 @@ export function createInput(root) {
     const set = (on) => { for (const k in dirs) { if (on[k] && !s[k]) navigator.vibrate?.(8); s[k] = !!on[k]; dirs[k].classList.toggle('on', !!on[k]); } };
     const move = (e) => {
       if (e.pointerId !== id) return;
-      const r = pad.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2), d = Math.hypot(dx, dy);
+      const r = pad.getBoundingClientRect(), sx = e.clientX - (r.left + r.width / 2), sy = e.clientY - (r.top + r.height / 2), d = Math.hypot(sx, sy);
+      // when CSS turns the game -90° (phone upright), screen up is game right
+      const rot = getComputedStyle(pad.parentElement).transform !== 'none', dx = rot ? -sy : sx, dy = rot ? sx : sy;
       if (d < r.width * 0.1) return set({});
       set({ left: dx / d < -0.5, right: dx / d > 0.5, up: dy / d < -0.6, down: dy / d > 0.6 });
     };
