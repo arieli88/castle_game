@@ -14,14 +14,15 @@ const inBox = (x, y, b, m = 0) => x > b.x1 - m && x < b.x2 + m && y > b.y1 - m &
 
 const ENEMY = {
   goblin: { w: 34, h: 50, hp: 2, speed: 55 }, exam: { w: 32, h: 54, hp: 2, speed: 72 }, lecturer: { w: 30, h: 84, hp: 3, speed: 48 }, beetle: { w: 46, h: 34, hp: 3, speed: 45 }, knight: { w: 30, h: 82, hp: 4, speed: 60 },
-  jack: { w: 40, h: 52, hp: 2, speed: 62 }, zombie: { w: 30, h: 80, hp: 3, speed: 36 }, fan: { w: 30, h: 84, hp: 3, speed: 55 },
-  wasp: { w: 34, h: 24, hp: 1 }, clock: { w: 38, h: 36, hp: 1 }, bat: { w: 42, h: 24, hp: 1 }, ghost: { w: 32, h: 36, hp: 2 }, pigeon: { w: 36, h: 24, hp: 1 },
+  jack: { w: 40, h: 52, hp: 2, speed: 62 }, zombie: { w: 30, h: 80, hp: 3, speed: 36 }, fan: { w: 30, h: 84, hp: 3, speed: 55 }, haredi: { w: 30, h: 86, hp: 3, speed: 50 },
+  wasp: { w: 34, h: 24, hp: 1 }, clock: { w: 38, h: 36, hp: 1 }, bat: { w: 42, h: 24, hp: 1 }, ghost: { w: 32, h: 36, hp: 2 }, pigeon: { w: 36, h: 24, hp: 1 }, drone: { w: 44, h: 26, hp: 1 },
 };
-const HAZ = { boulder: { r: 18, hp: 2, bounce: 0 }, book: { r: 13, hp: 1, bounce: 0.5 }, crystal: { r: 15, hp: 2, bounce: 0 }, barrel: { r: 17, hp: 3, bounce: 0 }, pumpkin: { r: 16, hp: 2, bounce: 0 }, ball: { r: 14, hp: 2, bounce: 0.55 } };
+const HAZ = { boulder: { r: 18, hp: 2, bounce: 0 }, book: { r: 13, hp: 1, bounce: 0.5 }, crystal: { r: 15, hp: 2, bounce: 0 }, barrel: { r: 17, hp: 3, bounce: 0 }, pumpkin: { r: 16, hp: 2, bounce: 0 }, ball: { r: 14, hp: 2, bounce: 0.55 }, tire: { r: 17, hp: 2, bounce: 0.3 } };
 const BOSS = {
   troll: { w: 80, h: 165, shot: 'pebble' }, prof: { w: 62, h: 160, shot: 'bin' },
   golem: { w: 90, h: 160, shot: 'shard' }, wizard: { w: 70, h: 190, shot: 'fire' },
   nightlec: { w: 60, h: 175, shot: 'plane' }, blackhole: { w: 110, h: 150, shot: 'pebble' },
+  police: { w: 150, h: 235, shot: 'water' },
 };
 const BINARY = ['110', '111', '1000011']; // 6, 7 and 67: only the professor (boss 1) uses them
 const TAUNTS = {
@@ -30,10 +31,12 @@ const TAUNTS = {
   golem: ['קררררק…', 'רוּוּם…', 'קריסטלים!'],
   wizard: ['חה חה חה!', 'לעולם לא תגיעו!', 'הכלוב שלי!'],
   nightlec: ['כזה מן…', 'פייתון!', 'תקשורת מחשבים!', 'בהצלחה לכם תלמידים!', 'כזה מן… פייתון!'],
+  police: ['פנו את הכביש!', 'ההפגנה לא חוקית!', 'מכת״זית, אש!', 'לזוז! לזוז!', 'עוד צעד ואתם רטובים!'],
   blackhole: ['שלוווווורפ…', 'הכל נבלע!', 'אין יציאה מפ״ת!', 'עוד קצת… תתקרבו…'],
 };
 const LECTURER_LINES = ['מי שלא הגיש – נכשל!', 'זה יהיה במבחן!', 'נוכחות חובה!', 'תפתחו את ה-Python', 'בוחן פתע!', 'איפה הפרויקט ב-AI?'];
 const FAN_LINES = [['אוֹלֶה, אוֹלֶה!', 'שופט, משקפיים!', 'יאללה צהובים!', 'צהוב-שחור!'], ['אוֹלֶה, אוֹלֶה!', 'שופט, משקפיים!', 'יאללה אדומים!', 'אדום-לבן!']]; // by team (e.v)
+const PROTEST_LINES = ['גוועלד!', 'עד מתי?!', 'גוועלד!!!', 'עד מתייי?!', 'לא זזים!', 'גוווועלד!'];
 const EXAM_TIME = 90;
 const POWER_TEXT = { spread: 'יריה משולשת!', rapid: 'יריה מהירה!', shield: 'מגן!', heart: 'חיים נוספים!', coffee: 'קפה! מהירות!' };
 export const RESCUE_NAME = { princess: 'הנסיכה', prince: 'הנסיך' };
@@ -99,7 +102,7 @@ export class Game {
     this.gems = L.gems.map((g) => ({ ...g }));
     this.powerups = L.powerups.map((p) => ({ ...p }));
     this.enemies = [
-      ...L.walkers.map((w) => ({ ...w, kind: 'walker', dir: Math.random() < 0.5 ? 1 : -1, hp: ENEMY[w.type].hp, flash: 0, t: Math.random() * 5, v: Math.floor(Math.random() * 2), shootCd: rand(1.5, 3), throwT: 0, sayT: 0 })),
+      ...L.walkers.map((w) => ({ ...w, kind: 'walker', dir: Math.random() < 0.5 ? 1 : -1, hp: ENEMY[w.type].hp, flash: 0, t: Math.random() * 5, v: Math.floor(Math.random() * 4), shootCd: rand(1.5, 3), throwT: 0, sayT: 0 })),
       ...L.flyers.map((f) => ({ ...f, kind: 'flyer', y: f.y0, yOff: 0, dir: Math.random() < 0.5 ? 1 : -1, hp: ENEMY[f.type].hp, flash: 0, t: f.ph, x1: 60, x2: W - 60, swoop: 0, swoopCd: rand(1, 4) })),
     ];
     this.hazards = []; this.bullets = []; this.shots = []; this.papers = []; this.stalas = []; this.parts = []; this.texts = [];
@@ -108,7 +111,7 @@ export class Game {
     this.cage = L.def.final ? { x: L.cageX, y: L.topY, open: 0, rx: L.cageX, face: L.boss.face } : null;
     this.cam = { y: L.height - H }; this.shake = 0;
     this.state = 'intro'; this.stateT = 0; this.levelTime = 0; this.bonus = 0;
-    this.paperT = 1.2; this.stalaT = 3;
+    this.paperT = 1.2; this.stalaT = 3; this.shoutT = 1;
     this.examT = L.def.papers ? EXAM_TIME : 0; this.diploma = null;
     playMusic(L.def.key);
   }
@@ -225,7 +228,8 @@ export class Game {
     const x = p.x + p.face * (p.aimUp ? 9 : 40), y = p.y - (p.aimUp ? 94 : 53);
     const base = p.aimUp ? -Math.PI / 2 : p.face > 0 ? 0 : Math.PI;
     const angs = p.power.spread > 0 ? [-0.2, 0, 0.2] : [0];
-    angs.forEach((a) => this.bullets.push({ x, y, vx: Math.cos(base + a) * 820, vy: Math.sin(base + a) * 820, life: 0.9, hue: (this.t * 300) % 360 }));
+    const top = p.y <= this.L.topY + 4; // only shots fired from the boss's own floor can hurt it
+    angs.forEach((a) => this.bullets.push({ x, y, top, vx: Math.cos(base + a) * 820, vy: Math.sin(base + a) * 820, life: 0.9, hue: (this.t * 300) % 360 }));
     sfx('shoot');
   }
   hurtPlayer() {
@@ -262,6 +266,10 @@ export class Game {
             if (Math.random() < 0.5) { e.say = lines[Math.floor(Math.random() * lines.length)]; e.sayT = 2; }
             sfx('throw');
           }
+        }
+        if (e.type === 'haredi') {
+          e.sayT -= dt; e.shootCd -= dt;
+          if (e.shootCd <= 0) { e.say = PROTEST_LINES[Math.floor(Math.random() * PROTEST_LINES.length)]; e.sayT = 1.6; e.shootCd = rand(2.2, 4.5); }
         }
         box = footBox(e.x, e.y, S.w, S.h);
       } else {
@@ -358,7 +366,7 @@ export class Game {
       const sx = b.x + b.face * 30, sy = b.y - BOSS[b.type].h * 0.7;
       const dx = p.x - sx, dy = p.y - 40 - sy, d = Math.hypot(dx, dy) || 1, sp = 270;
       this.shots.push({ x: sx, y: sy, vx: (dx / d) * sp, vy: (dy / d) * sp, kind: BOSS[b.type].shot, txt: BINARY[Math.floor(Math.random() * BINARY.length)], life: 5 });
-      if (phase2 && b.type === 'wizard') [-0.3, 0.3].forEach((a) => this.shots.push({ x: sx, y: sy, vx: (Math.cos(a) * dx - Math.sin(a) * dy) / d * sp, vy: (Math.sin(a) * dx + Math.cos(a) * dy) / d * sp, kind: 'fire', life: 5 }));
+      if (phase2 && (b.type === 'wizard' || b.type === 'police')) [-0.3, 0.3].forEach((a) => this.shots.push({ x: sx, y: sy, vx: (Math.cos(a) * dx - Math.sin(a) * dy) / d * sp, vy: (Math.sin(a) * dx + Math.cos(a) * dy) / d * sp, kind: BOSS[b.type].shot, life: 5 }));
       b.shotTimer = rand(1.6, 2.8) * (phase2 ? 0.7 : 1);
       sfx('throw');
     }
@@ -377,6 +385,7 @@ export class Game {
       if (inBox(s.x, s.y, pb, 4)) { s.life = 0; this.hurtPlayer(); }
     }
     this.shots = this.shots.filter((s) => s.life > 0);
+    if (L.def.protest) { this.shoutT -= dt; if (this.shoutT <= 0) { sfx('shout'); this.shoutT = rand(1.4, 2.8); } }
     // things falling from the sky: exam papers (campus), spiders (night), cups (Petah Tikva)
     if (L.def.papers || L.def.rain) {
       if (L.def.papers) {
@@ -457,6 +466,11 @@ export class Game {
       }
       if (u.life <= 0) continue;
       if (!b.dead && b.box && inBox(u.x, u.y, b.box, 4)) {
+        if (!u.top) {
+          u.life = 0; this.burst(u.x, u.y, 5, ['#22e4ff', '#fff'], 140);
+          if (this.t > (this.floorMsgT || 0)) { this.floorMsgT = this.t + 2.5; this.text(u.x, u.y - 30, 'עלו לקומה של הבוס!', '#22e4ff', 22); }
+          continue;
+        }
         u.life = 0; b.hp--; b.flash = 0.1; sfx('hit');
         this.burst(u.x, u.y, 8, ['#fff', '#ffd23f'], 200);
         if (b.hp <= 0) { b.dead = true; this.addScore(2000, b.x, b.y - 180); sfx('explode'); this.shake = 18; this.shots = []; }
@@ -582,6 +596,7 @@ export class Game {
       else if (h.kind === 'crystal') A.drawCrystalBall(c, h.x, h.y, h.r, h.rot);
       else if (h.kind === 'pumpkin') A.drawPumpkinBall(c, h.x, h.y, h.r, h.rot, t);
       else if (h.kind === 'ball') A.drawFootball(c, h.x, h.y, h.r, h.rot);
+      else if (h.kind === 'tire') A.drawTire(c, h.x, h.y, h.r, h.rot, t);
       else A.drawBarrel(c, h.x, h.y, h.r, h.rot, t);
     }
 
@@ -605,7 +620,7 @@ export class Game {
       if (this.state === 'dying') { c.translate(p.x, p.y - 40); c.rotate(p.rot); c.translate(-p.x, -(p.y - 40)); }
       if (this.state === 'clear') { const s = Math.max(0, 1 - this.stateT / 1.2); c.translate(p.x, p.y - 40); c.rotate(this.stateT * 8); c.scale(s, s); c.translate(-p.x, -(p.y - 40)); }
       const gradCap = this.state === 'rescue' && this.stateT > 1.2;
-      A.drawPerson(c, p.x, p.y, p.face, A.HEROES[this.hero], A.heroPose(st, p.phase, t, shooting), { t, s: HERO_S, speed: Math.abs(p.vx), shooting, expression: exp, blink: p.blink > 0, gradCap });
+      A.drawPerson(c, p.x, p.y, p.face, (L.def.protest ? A.PROTEST_HERO : A.HEROES)[this.hero], A.heroPose(st, p.phase, t, shooting), { t, s: HERO_S, speed: Math.abs(p.vx), shooting, expression: exp, blink: p.blink > 0, gradCap });
       c.restore();
       if (p.shield > 0) A.drawShield(c, p.x, p.y, t);
     }
@@ -620,6 +635,7 @@ export class Game {
       else if (s.kind === 'bin') A.drawBinary(c, s.x, s.y, s.txt, t);
       else if (s.kind === 'cup') A.drawCup(c, s.x, s.y, t * 9);
       else if (s.kind === 'plane') A.drawPlane(c, s.x, s.y, Math.atan2(s.vy, s.vx));
+      else if (s.kind === 'water') A.drawWater(c, s.x, s.y, Math.atan2(s.vy, s.vx), t);
       else if (s.kind === 'shard') A.drawShard(c, s.x, s.y, Math.atan2(s.vy, s.vx), t);
       else A.drawBoulder(c, s.x, s.y, 9, t * 8);
     }
@@ -653,7 +669,7 @@ export class Game {
     A.rrect(c, 10, 10, Math.max(3, this.lives) * 30 + 12, 38, 12); c.fillStyle = 'rgba(20,10,46,.55)'; c.fill();
     for (let i = 0; i < Math.max(3, this.lives); i++) A.drawHeart(c, 30 + i * 30, 30, 1.25, i < this.lives ? '#ff3e6c' : 'rgba(255,255,255,.18)');
     this.label(c, `${Math.round(this.score).toLocaleString('en-US')}`, W - 20, 30, 28, '#ffd23f', 'right', 900);
-    this.label(c, `שלב ${this.levelIdx + 1}/4 · ${this.L.def.name}`, W / 2, 26, 18, '#fff');
+    this.label(c, `שלב ${this.levelIdx + 1}/${LEVELS.length} · ${this.L.def.name}`, W / 2, 26, 18, '#fff');
     if (this.god) this.label(c, 'GOD', Math.max(3, this.lives) * 30 + 34, 30, 20, '#ffd23f', 'left', 900);
     if (this.L.def.papers) {
       const s = Math.ceil(this.examT), urgent = s <= 10 && Math.floor(t * 4) % 2;

@@ -23,12 +23,30 @@ export function createInput(root) {
     btn.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       btn.setPointerCapture?.(e.pointerId);
-      ids.add(e.pointerId); press(k); btn.classList.add('on');
+      ids.add(e.pointerId); if (!s[k]) navigator.vibrate?.(8); press(k); btn.classList.add('on');
     });
     const up = (e) => { ids.delete(e.pointerId); if (!ids.size) { s[k] = false; btn.classList.remove('on'); } };
     ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((ev) => btn.addEventListener(ev, up));
     btn.addEventListener('contextmenu', (e) => e.preventDefault());
   });
+  // d-pad: one zone, direction from the thumb's angle to its centre; diagonals between 37° and 60°
+  const pad = root.querySelector('.pad');
+  if (pad) {
+    const dirs = {}; pad.querySelectorAll('[data-dir]').forEach((el) => (dirs[el.dataset.dir] = el));
+    let id = null;
+    const set = (on) => { for (const k in dirs) { if (on[k] && !s[k]) navigator.vibrate?.(8); s[k] = !!on[k]; dirs[k].classList.toggle('on', !!on[k]); } };
+    const move = (e) => {
+      if (e.pointerId !== id) return;
+      const r = pad.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2), d = Math.hypot(dx, dy);
+      if (d < r.width * 0.1) return set({});
+      set({ left: dx / d < -0.5, right: dx / d > 0.5, up: dy / d < -0.6, down: dy / d > 0.6 });
+    };
+    pad.addEventListener('pointerdown', (e) => { e.preventDefault(); id = e.pointerId; move(e); try { pad.setPointerCapture(id); } catch {} });
+    pad.addEventListener('pointermove', move);
+    const end = (e) => { if (e.pointerId === id) { id = null; set({}); } };
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((ev) => pad.addEventListener(ev, end));
+    pad.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
   s.reset = () => { for (const k of Object.values(KEYS)) s[k] = false; s.jumpHit = s.pauseHit = false; };
   return s;
 }

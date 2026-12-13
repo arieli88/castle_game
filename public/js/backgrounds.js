@@ -337,6 +337,83 @@ export function makeWorld(key, L) {
     };
   }
 
+  if (key === 'road4') {
+    const towers = Array.from({ length: 12 }, (_, i) => ({ x: i * 84 - 10 + rng() * 20, w: 50 + rng() * 26, h: 90 + rng() * 150 }));
+    const cars = Array.from({ length: 10 }, (_, i) => ({ x: i * 102 + rng() * 24, c: ['#d7263d', '#2f6fd6', '#e9e9ef', '#ffd23f', '#3a3a48'][i % 5] }));
+    const crowd = Array.from({ length: 30 }, (_, i) => ({ x: i * 33 + rng() * 14, s: 0.85 + rng() * 0.3, p: rng() * TAU, beard: rng() < 0.6, sign: rng() < 0.22 }));
+    const SHOUTS = ['גוועלד!!', 'עד מתייי?!', 'גוועלד!', 'עד מתי?!', 'גוווועלד!!!', 'לא זזים!'];
+    const SIGNS = ['עד מתי?!', 'גוועלד!', 'לא זזים!'];
+    world.drawBack = (ctx, camY, t) => {
+      const g = ctx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, '#1b2b5a'); g.addColorStop(0.6, '#c8603a'); g.addColorStop(1, '#f4b66a');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      glowDot(ctx, W * 0.78, 150 + par(camY, 0.05), 120, 'rgba(255,220,150,.7)');
+      // skyline
+      const ty = H * 0.9 + par(camY, 0.12);
+      towers.forEach((b) => {
+        ctx.fillStyle = '#3a2a48'; ctx.fillRect(b.x, ty - b.h, b.w, b.h + 400);
+        for (let r = 0; r < Math.floor(b.h / 20) - 1; r++) for (let c = 0; c < Math.floor(b.w / 14); c++) {
+          if (hash(b.x + r * 13 + c * 7) < 0.6) continue;
+          ctx.fillStyle = '#ffcf7a'; ctx.fillRect(b.x + 5 + c * 14, ty - b.h + 10 + r * 20, 6, 8);
+        }
+      });
+      // highway, gantry sign and stuck traffic
+      const ry = H + 10 + par(camY, 0.3);
+      ctx.fillStyle = '#2b2833'; ctx.fillRect(0, ry - 70, W, 600);
+      ctx.fillStyle = '#e9e9ef'; for (let x = 0; x < W; x += 60) ctx.fillRect(x, ry - 36, 30, 4);
+      ctx.fillStyle = '#6b7088'; ctx.fillRect(150, ry - 200, 8, 130); ctx.fillRect(W - 158, ry - 200, 8, 130); ctx.fillRect(150, ry - 200, W - 300, 8);
+      rrect(ctx, W / 2 - 150, ry - 236, 300, 50, 6); ctx.fillStyle = '#0f6b3f'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke();
+      ctx.font = '900 24px Rubik, Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = 'rtl'; ctx.fillStyle = '#fff';
+      ctx.fillText('כביש 4 · חסום', W / 2, ry - 211);
+      cars.forEach((c) => {
+        const cx = c.x, cy = ry - 62;
+        rrect(ctx, cx, cy - 18, 70, 20, 6); ctx.fillStyle = c.c; ctx.fill(); rrect(ctx, cx + 14, cy - 32, 40, 16, 6); ctx.fill();
+        ctx.fillStyle = 'rgba(180,220,255,.6)'; ctx.fillRect(cx + 18, cy - 29, 32, 10);
+        ctx.fillStyle = '#ff2d2d'; ctx.fillRect(cx + 2, cy - 14, 6, 4); ctx.fillRect(cx + 62, cy - 14, 6, 4);
+        ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(cx + 15, cy + 2, 7, 0, TAU); ctx.arc(cx + 55, cy + 2, 7, 0, TAU); ctx.fill();
+      });
+      // police lights wash
+      ctx.save(); ctx.globalCompositeOperation = 'lighter';
+      const on = Math.floor(t * 3) % 2;
+      glowDot(ctx, 90, ry - 90, 130, on ? 'rgba(60,120,255,.35)' : 'rgba(255,40,60,.3)');
+      glowDot(ctx, W - 90, ry - 90, 130, on ? 'rgba(255,40,60,.3)' : 'rgba(60,120,255,.35)');
+      ctx.restore();
+      // the crowd on the road: black suits, white shirts, hats, fists and signs
+      const cy0 = ry - 22;
+      ctx.globalAlpha = 0.5; // faded so the real enemies and the hero stand out
+      crowd.forEach((m) => {
+        const bob = Math.abs(Math.sin(t * 6 + m.p)) * 4, x = m.x, y = cy0 - bob, s = m.s;
+        ctx.fillStyle = '#141118'; ctx.fillRect(x - 9 * s, y - 34 * s, 18 * s, 34 * s);
+        ctx.fillStyle = '#f4f4f8'; ctx.beginPath(); ctx.moveTo(x - 4 * s, y - 34 * s); ctx.lineTo(x + 4 * s, y - 34 * s); ctx.lineTo(x, y - 20 * s); ctx.fill();
+        ctx.fillStyle = '#f0c8a8'; ctx.beginPath(); ctx.arc(x, y - 42 * s, 7 * s, 0, TAU); ctx.fill();
+        if (m.beard) { ctx.fillStyle = '#2a1d14'; ctx.beginPath(); ctx.arc(x, y - 38 * s, 6 * s, 0, Math.PI); ctx.fill(); }
+        ctx.fillStyle = '#141118'; ctx.fillRect(x - 11 * s, y - 49 * s, 22 * s, 3 * s); ctx.fillRect(x - 6 * s, y - 58 * s, 12 * s, 10 * s);
+        const arm = Math.sin(t * 8 + m.p) * 4;
+        ctx.strokeStyle = '#141118'; ctx.lineWidth = 5 * s; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(x + 7 * s, y - 30 * s); ctx.lineTo(x + 12 * s, y - 56 * s + arm); ctx.stroke();
+        if (m.sign) {
+          const msg = SIGNS[Math.floor(m.p * 10) % SIGNS.length];
+          ctx.fillStyle = '#7a5a3c'; ctx.fillRect(x + 11 * s, y - 80 * s + arm, 2, 26 * s);
+          ctx.font = '800 12px Rubik, Arial'; const w = ctx.measureText(msg).width + 10;
+          rrect(ctx, x + 12 * s - w / 2, y - 98 * s + arm, w, 20, 3); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = OUT; ctx.lineWidth = 1.5; ctx.stroke();
+          ctx.fillStyle = '#d7263d'; ctx.fillText(msg, x + 12 * s, y - 88 * s + arm);
+        }
+      });
+      ctx.globalAlpha = 1;
+      // shouts floating over the background
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = 'rtl'; ctx.lineJoin = 'round';
+      for (let i = 0; i < 6; i++) {
+        const cyc = t * 0.55 + i * 0.53, n = Math.floor(cyc), k = cyc - n;
+        const x = 90 + hash(n * 7 + i) * (W - 180), y = 90 + hash(n * 3 + i * 11) * (H - 220) - k * 30, size = 22 + hash(n + i) * 18;
+        ctx.globalAlpha = Math.sin(k * Math.PI) * 0.4;
+        ctx.font = `900 ${size}px Rubik, Arial`; ctx.lineWidth = 5; ctx.strokeStyle = OUT;
+        const msg = SHOUTS[Math.floor(hash(n * 5 + i) * SHOUTS.length)];
+        ctx.strokeText(msg, x, y); ctx.fillStyle = '#fff6e0'; ctx.fillText(msg, x, y);
+      }
+      ctx.globalAlpha = 1;
+    };
+  }
+
   if (key === 'castle') {
     const stars = scatter(110, 0.15);
     const towers = [[40, 120, 40], [150, 200, 60], [290, 150, 46], [420, 260, 70], [560, 170, 50], [690, 230, 64], [830, 140, 44]];
@@ -396,7 +473,7 @@ export function makeWorld(key, L) {
       rrect(ctx, x1 - 2, y - 4, w + 4, 9, 5); ctx.fillStyle = '#4cd964'; ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#7dff8c';
       for (let x = x1 + 4; x < x2 - 4; x += 9) { const hh = 4 + hash(x * 3 + y) * 5; ctx.beginPath(); ctx.moveTo(x, y - 2); ctx.lineTo(x + 2 + Math.sin(t * 2 + x) * 1.5, y - 2 - hh); ctx.lineTo(x + 4, y - 2); ctx.fill(); }
-    } else if (key === 'petah') {
+    } else if (key === 'petah' || key === 'road4') {
       rrect(ctx, x1, y, w, h, 3); ctx.fillStyle = '#2f2c3a'; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = OUT; ctx.stroke();
       ctx.fillStyle = '#ffd23f'; for (let x = x1 + 14; x < x2 - 30; x += 46) ctx.fillRect(x, y + h / 2 - 1, 24, 3);
       ctx.fillStyle = '#9aa0b5'; ctx.fillRect(x1, y - 3, w, 6);
@@ -507,6 +584,22 @@ export function makeWorld(key, L) {
         ctx.font = '700 11px Rubik, Arial'; ctx.direction = 'rtl'; const w = ctx.measureText(msg).width + 14;
         rrect(ctx, x - w / 2, y - 56, w, 20, 4); ctx.fillStyle = '#1f6f4a'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke();
         ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(msg, x, y - 45);
+      }
+    } else if (key === 'road4') {
+      if (kind === 0) { // traffic cone
+        ctx.beginPath(); ctx.moveTo(x - 9, y - 2); ctx.lineTo(x - 2, y - 26); ctx.lineTo(x + 2, y - 26); ctx.lineTo(x + 9, y - 2); ctx.closePath();
+        ctx.fillStyle = '#ff6a1f'; ctx.fill(); ctx.strokeStyle = OUT; ctx.lineWidth = 1.8; ctx.stroke();
+        ctx.fillStyle = '#fff'; ctx.fillRect(x - 5, y - 15, 10, 4); ctx.fillStyle = '#333'; ctx.fillRect(x - 12, y - 3, 24, 3);
+      } else if (kind === 1) { // police barrier
+        ctx.fillStyle = '#6b7088'; ctx.fillRect(x - 20, y - 20, 3, 18); ctx.fillRect(x + 17, y - 20, 3, 18);
+        ctx.save(); rrect(ctx, x - 24, y - 30, 48, 12, 2); ctx.clip();
+        for (let k = -3; k < 4; k++) { ctx.fillStyle = k % 2 ? '#1b2d55' : '#fff'; ctx.beginPath(); ctx.moveTo(x + k * 12, y - 30); ctx.lineTo(x + k * 12 + 12, y - 30); ctx.lineTo(x + k * 12 + 4, y - 18); ctx.lineTo(x + k * 12 - 8, y - 18); ctx.fill(); }
+        ctx.restore(); rrect(ctx, x - 24, y - 30, 48, 12, 2); ctx.strokeStyle = OUT; ctx.lineWidth = 1.8; ctx.stroke();
+      } else { // burning tire pile
+        ctx.save(); ctx.globalCompositeOperation = 'lighter'; glowDot(ctx, x, y - 20, 40, `rgba(255,120,30,${0.45 + Math.sin(t * 9 + v) * 0.12})`); ctx.restore();
+        for (const [dx, dy] of [[-8, -6], [8, -6], [0, -16]]) { ctx.beginPath(); ctx.ellipse(x + dx, y + dy, 10, 6, 0, 0, TAU); ctx.fillStyle = '#1d1b22'; ctx.fill(); ctx.strokeStyle = OUT; ctx.lineWidth = 1.5; ctx.stroke(); }
+        ctx.beginPath(); ctx.moveTo(x - 7, y - 20); ctx.quadraticCurveTo(x + Math.sin(t * 13 + v) * 4, y - 46, x + 7, y - 20); ctx.closePath(); ctx.fillStyle = '#ff8a1f'; ctx.fill();
+        ctx.beginPath(); ctx.moveTo(x - 3, y - 20); ctx.quadraticCurveTo(x + Math.sin(t * 17 + v) * 2, y - 34, x + 3, y - 20); ctx.closePath(); ctx.fillStyle = '#ffe066'; ctx.fill();
       }
     } else if (key === 'cave') {
       const hue = (v * 13 + t * 40) % 360;

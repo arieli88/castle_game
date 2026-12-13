@@ -11,7 +11,7 @@ service cloud.firestore {
           && d.uid == request.auth.uid
           && d.nickname is string && d.nickname.size() >= 2 && d.nickname.size() <= 16
           && d.score is int && d.score >= 0 && d.score <= 200000
-          && d.level is int && d.level >= 1 && d.level <= 4
+          && d.level is int && d.level >= 1 && d.level <= 5
           && d.hero in ['boy', 'girl']
           && d.createdAt == request.time;
       }

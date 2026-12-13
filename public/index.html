@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;800;900&family=Secular+One&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=5">
+  <link rel="stylesheet" href="css/style.css?v=6">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏰</text></svg>">
 </head>
 <body>
@@ -25,10 +25,10 @@
 
   <div id="touch" aria-hidden="true">
     <div class="pad">
-      <button data-key="up" class="t-btn up">▲</button>
-      <button data-key="left" class="t-btn left">◀</button>
-      <button data-key="right" class="t-btn right">▶</button>
-      <button data-key="down" class="t-btn down">▼</button>
+      <span data-dir="up" class="t-btn up">▲</span>
+      <span data-dir="left" class="t-btn left">◀</span>
+      <span data-dir="right" class="t-btn right">▶</span>
+      <span data-dir="down" class="t-btn down">▼</span>
     </div>
     <div class="actions">
       <button data-key="fire" class="t-btn fire">✦<small>יריה</small></button>
@@ -41,11 +41,12 @@
     <div class="panel hero-panel">
       <span class="bsd" aria-label="בסיעתא דשמיא">בס"ד</span>
       <h1 class="logo"><span>המסע</span><span>אל הטירה</span><em>לקבלת הדיפלומה 🎓</em></h1>
-      <p class="lead">טפסו בסולמות, שרדו את קמפוס בר-אילן ביום ובלילה, ברחו מהחור השחור של פתח תקווה, וקבלו בראש הטירה את הדיפלומה במדעי המידע ויישומי בינה מלאכותית. ובדרך גם מצילים את הנסיך או הנסיכה.</p>
+      <p class="lead">טפסו בסולמות, שרדו את קמפוס בר-אילן ביום ובלילה, ברחו מהחור השחור של פתח תקווה, עברו את ההפגנה בכביש 4, וקבלו בראש הטירה את הדיפלומה במדעי המידע ויישומי בינה מלאכותית. ובדרך גם מצילים את הנסיך או הנסיכה.</p>
       <div class="worlds" aria-label="העולמות במשחק">
         <span style="--c:#2b7fff">קמפוס בר-אילן</span>
         <span style="--c:#ff8a1f">בר-אילן בלילה</span>
         <span style="--c:#a3e635">פתח תקווה – החור השחור</span>
+        <span style="--c:#5cc8ff">כביש 4 – ההפגנה</span>
         <span style="--c:#ff3e8a">חומות הטירה</span>
       </div>
       <div class="how">
