@@ -26,11 +26,11 @@ button { font: inherit; cursor: pointer; }
 }
 #game { width: 100%; height: 100%; display: block; }
 /* phones: the game shrinks to leave a side column on each side for the touch controls */
-body.playing.touch { --g: clamp(104px, 17vw, 150px); }
+body.playing.touch { --g: clamp(72px, 10vw, 100px); }
 body.playing.touch #frame { width: min(calc(100vw - 2 * var(--g)), calc(100dvh * 16 / 9)); }
 /* phone held upright (or rotation locked): turn the whole game sideways so it is always landscape */
 @media (orientation: portrait) and (pointer: coarse) {
-  body.playing.touch { --g: clamp(104px, 17dvh, 150px); }
+  body.playing.touch { --g: clamp(72px, 10dvh, 100px); }
   body.playing #stage, body.playing #touch {
     position: fixed; inset: auto; top: 0; left: 0; width: 100dvh; height: 100vw;
     transform: translateY(100dvh) rotate(-90deg); transform-origin: top left;
@@ -161,10 +161,14 @@ body.playing #hud-buttons { display: flex; }
 body.playing.touch #touch { display: block; }
 #touch .pad, #touch .actions { position: absolute; z-index: 4; bottom: max(10px, env(safe-area-inset-bottom)); }
 #touch .pad {
-  left: max(6px, env(safe-area-inset-left)); width: calc(var(--g) - 10px); aspect-ratio: 1; border-radius: 50%; touch-action: none;
+  left: max(4px, env(safe-area-inset-left)); width: calc(var(--g) + 16px); aspect-ratio: 1; border-radius: 50%; touch-action: none;
+}
+/* the visible ring is smaller than the touch zone, which reaches a little over the game's edge */
+#touch .pad::before {
+  content: ''; position: absolute; inset: 7%; border-radius: 50%; pointer-events: none;
   background: radial-gradient(circle, rgba(255, 246, 224, .16) 0 22%, rgba(255, 246, 224, .07) 23%); border: 3px solid rgba(26, 15, 46, .55);
 }
-#touch .actions { right: max(6px, env(safe-area-inset-right)); width: calc(var(--g) - 10px); display: flex; flex-direction: column; align-items: center; gap: 16px; }
+#touch .actions { right: max(4px, env(safe-area-inset-right)); width: calc(var(--g) - 8px); display: flex; flex-direction: column; align-items: center; gap: 26px; }
 .t-btn {
   position: relative; border: 3px solid rgba(26, 15, 46, .9); background: rgba(255, 246, 224, .16); color: #fff; border-radius: 50%;
   font-size: 22px; display: grid; place-items: center; touch-action: none; text-shadow: 0 2px 0 var(--ink);
@@ -172,13 +176,13 @@ body.playing.touch #touch { display: block; }
 .t-btn small { font-size: 11px; font-weight: 800; margin-top: -4px; }
 .t-btn.on { background: rgba(255, 210, 63, .75); }
 /* the d-pad is one touch zone: slide the thumb between directions without lifting it */
-.pad .t-btn { position: absolute; width: 36%; height: 36%; opacity: .85; pointer-events: none; font-size: 18px; }
-.pad .up { top: 1%; left: 32%; } .pad .down { bottom: 1%; left: 32%; }
-.pad .left { top: 32%; left: 1%; } .pad .right { top: 32%; right: 1%; }
+.pad .t-btn { position: absolute; width: 30%; height: 30%; opacity: .85; pointer-events: none; font-size: 15px; border-width: 2px; }
+.pad .up { top: 9%; left: 35%; } .pad .down { bottom: 9%; left: 35%; }
+.pad .left { top: 35%; left: 9%; } .pad .right { top: 35%; right: 9%; }
 /* bigger invisible hit area around the action buttons */
-.actions .t-btn::before { content: ''; position: absolute; inset: -8px; border-radius: 50%; }
-.actions .jump { width: calc(var(--g) - 18px); aspect-ratio: 1; background: rgba(34, 228, 255, .35); font-size: 30px; }
-.actions .fire { width: calc(var(--g) - 30px); aspect-ratio: 1; background: rgba(255, 62, 138, .4); font-size: 26px; }
+.actions .t-btn::before { content: ''; position: absolute; inset: -14px; border-radius: 50%; }
+.actions .jump { width: calc(var(--g) - 22px); aspect-ratio: 1; background: rgba(34, 228, 255, .35); font-size: 24px; }
+.actions .fire { width: calc(var(--g) - 32px); aspect-ratio: 1; background: rgba(255, 62, 138, .4); font-size: 20px; }
 #touch { position: fixed; inset: 0; pointer-events: none; }
 #touch .pad, #touch .actions { pointer-events: auto; }
 
