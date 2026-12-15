@@ -29,23 +29,25 @@ export function createInput(root) {
     ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((ev) => btn.addEventListener(ev, up));
     btn.addEventListener('contextmenu', (e) => e.preventDefault());
   });
-  // d-pad: one zone, direction from the thumb's angle to its centre; diagonals between 37° and 60°
+  // joystick: the knob follows the thumb inside the ring; direction from the thumb's angle to its centre; diagonals between 37° and 60°
   const pad = root.querySelector('.pad');
   if (pad) {
-    const dirs = {}; pad.querySelectorAll('[data-dir]').forEach((el) => (dirs[el.dataset.dir] = el));
+    const knob = pad.querySelector('.knob');
     let id = null;
-    const set = (on) => { for (const k in dirs) { if (on[k] && !s[k]) navigator.vibrate?.(8); s[k] = !!on[k]; dirs[k].classList.toggle('on', !!on[k]); } };
+    const set = (on) => { for (const k of ['left', 'right', 'up', 'down']) { if (on[k] && !s[k]) navigator.vibrate?.(8); s[k] = !!on[k]; } };
     const move = (e) => {
       if (e.pointerId !== id) return;
       const r = pad.getBoundingClientRect(), sx = e.clientX - (r.left + r.width / 2), sy = e.clientY - (r.top + r.height / 2), d = Math.hypot(sx, sy);
       // when CSS turns the game -90° (phone upright), screen up is game right
       const rot = getComputedStyle(pad.parentElement).transform !== 'none', dx = rot ? -sy : sx, dy = rot ? sx : sy;
+      const c = Math.min(1, r.width * 0.24 / (d || 1));
+      knob.style.transform = `translate(${dx * c}px, ${dy * c}px)`;
       if (d < r.width * 0.1) return set({});
       set({ left: dx / d < -0.5, right: dx / d > 0.5, up: dy / d < -0.6, down: dy / d > 0.6 });
     };
-    pad.addEventListener('pointerdown', (e) => { e.preventDefault(); id = e.pointerId; move(e); try { pad.setPointerCapture(id); } catch {} });
+    pad.addEventListener('pointerdown', (e) => { e.preventDefault(); id = e.pointerId; pad.classList.add('on'); move(e); try { pad.setPointerCapture(id); } catch {} });
     pad.addEventListener('pointermove', move);
-    const end = (e) => { if (e.pointerId === id) { id = null; set({}); } };
+    const end = (e) => { if (e.pointerId === id) { id = null; set({}); knob.style.transform = ''; pad.classList.remove('on'); } };
     ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((ev) => pad.addEventListener(ev, end));
     pad.addEventListener('contextmenu', (e) => e.preventDefault());
   }

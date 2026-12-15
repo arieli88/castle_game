@@ -166,7 +166,7 @@ body.playing.touch #touch { display: block; }
 /* the visible ring is smaller than the touch zone, which reaches a little over the game's edge */
 #touch .pad::before {
   content: ''; position: absolute; inset: 7%; border-radius: 50%; pointer-events: none;
-  background: radial-gradient(circle, rgba(255, 246, 224, .16) 0 22%, rgba(255, 246, 224, .07) 23%); border: 3px solid rgba(26, 15, 46, .55);
+  background: rgba(255, 246, 224, .12); border: 3px solid rgba(255, 246, 224, .5);
 }
 #touch .actions { right: max(4px, env(safe-area-inset-right)); width: calc(var(--g) - 8px); display: flex; flex-direction: column; align-items: center; gap: 26px; }
 .t-btn {
@@ -175,10 +175,12 @@ body.playing.touch #touch { display: block; }
 }
 .t-btn small { font-size: 11px; font-weight: 800; margin-top: -4px; }
 .t-btn.on { background: rgba(255, 210, 63, .75); }
-/* the d-pad is one touch zone: slide the thumb between directions without lifting it */
-.pad .t-btn { position: absolute; width: 30%; height: 30%; opacity: .85; pointer-events: none; font-size: 15px; border-width: 2px; }
-.pad .up { top: 9%; left: 35%; } .pad .down { bottom: 9%; left: 35%; }
-.pad .left { top: 35%; left: 9%; } .pad .right { top: 35%; right: 9%; }
+/* joystick knob: follows the thumb, springs back to the centre on release */
+.pad .knob {
+  position: absolute; inset: 29%; border-radius: 50%; pointer-events: none; border: 3px solid rgba(26, 15, 46, .9);
+  background: radial-gradient(circle at 38% 32%, rgba(255, 246, 224, .95), rgba(255, 246, 224, .55)); transition: transform .12s ease-out;
+}
+.pad.on .knob { background: radial-gradient(circle at 38% 32%, #ffe680, var(--sun)); transition: none; }
 /* bigger invisible hit area around the action buttons */
 .actions .t-btn::before { content: ''; position: absolute; inset: -14px; border-radius: 50%; }
 .actions .jump { width: calc(var(--g) - 22px); aspect-ratio: 1; background: rgba(34, 228, 255, .35); font-size: 24px; }
