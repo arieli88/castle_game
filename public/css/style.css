@@ -161,12 +161,12 @@ body.playing #hud-buttons { display: flex; }
 body.playing.touch #touch { display: block; }
 #touch .pad, #touch .actions { position: absolute; z-index: 4; bottom: max(10px, env(safe-area-inset-bottom)); }
 #touch .pad {
-  left: max(4px, env(safe-area-inset-left)); width: calc(var(--g) + 16px); aspect-ratio: 1; border-radius: 50%; touch-action: none;
+  left: max(4px, env(safe-area-inset-left)); width: calc(var(--g) + 36px); aspect-ratio: 1; border-radius: 50%; touch-action: none;
 }
 /* the visible ring is smaller than the touch zone, which reaches a little over the game's edge */
 #touch .pad::before {
   content: ''; position: absolute; inset: 7%; border-radius: 50%; pointer-events: none;
-  background: rgba(255, 246, 224, .12); border: 3px solid rgba(255, 246, 224, .5);
+  background: rgba(255, 255, 255, .15); border: 3px solid rgba(255, 255, 255, .65);
 }
 #touch .actions { right: max(4px, env(safe-area-inset-right)); width: calc(var(--g) - 8px); display: flex; flex-direction: column; align-items: center; gap: 26px; }
 .t-btn {
@@ -177,10 +177,10 @@ body.playing.touch #touch { display: block; }
 .t-btn.on { background: rgba(255, 210, 63, .75); }
 /* joystick knob: follows the thumb, springs back to the centre on release */
 .pad .knob {
-  position: absolute; inset: 29%; border-radius: 50%; pointer-events: none; border: 3px solid rgba(26, 15, 46, .9);
-  background: radial-gradient(circle at 38% 32%, rgba(255, 246, 224, .95), rgba(255, 246, 224, .55)); transition: transform .12s ease-out;
+  position: absolute; inset: 27%; border-radius: 50%; pointer-events: none; border: 3px solid rgba(26, 15, 46, .9);
+  background: rgba(255, 255, 255, .85); transition: transform .12s ease-out;
 }
-.pad.on .knob { background: radial-gradient(circle at 38% 32%, #ffe680, var(--sun)); transition: none; }
+.pad.on .knob { background: #fff; transition: none; }
 /* bigger invisible hit area around the action buttons */
 .actions .t-btn::before { content: ''; position: absolute; inset: -14px; border-radius: 50%; }
 .actions .jump { width: calc(var(--g) - 22px); aspect-ratio: 1; background: rgba(34, 228, 255, .35); font-size: 24px; }
