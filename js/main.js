@@ -89,7 +89,7 @@ function startGame() {
   // dev only: http://localhost:5173/?level=2 starts at level 2 (ignored on the hosted site)
   const dev = location.hostname === 'localhost' ? Number(new URLSearchParams(location.search).get('level')) : 0;
   const level = Number.isInteger(dev) && dev >= 1 && dev <= 5 ? dev - 1 : 0;
-  requestAnimationFrame(() => { game.resize(); game.start(prefs.hero, prefs.rescue, level); });
+  requestAnimationFrame(() => { game.resize(); game.start(prefs.hero, prefs.rescue, level, document.body.classList.contains('touch')); });
 }
 
 // ---------- in game ----------
