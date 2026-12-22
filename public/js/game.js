@@ -13,16 +13,17 @@ const midBox = (x, y, w, h) => ({ x1: x - w / 2, x2: x + w / 2, y1: y - h / 2, y
 const inBox = (x, y, b, m = 0) => x > b.x1 - m && x < b.x2 + m && y > b.y1 - m && y < b.y2 + m;
 
 const ENEMY = {
-  goblin: { w: 34, h: 50, hp: 2, speed: 55 }, exam: { w: 32, h: 54, hp: 2, speed: 72 }, lecturer: { w: 30, h: 84, hp: 3, speed: 48 }, beetle: { w: 46, h: 34, hp: 3, speed: 45 }, knight: { w: 30, h: 82, hp: 4, speed: 60 },
-  jack: { w: 40, h: 52, hp: 2, speed: 62 }, zombie: { w: 30, h: 80, hp: 3, speed: 36 }, fan: { w: 30, h: 84, hp: 3, speed: 55 }, haredi: { w: 30, h: 86, hp: 3, speed: 50 },
+  goblin: { w: 34, h: 50, hp: 2, speed: 55 }, exam: { w: 32, h: 54, hp: 2, speed: 72 }, lecturer: { w: 30, h: 84, hp: 3, speed: 48 }, beetle: { w: 46, h: 34, hp: 3, speed: 45 }, knight: { w: 30, h: 82, hp: 4, speed: 60, charge: 1.6 },
+  jack: { w: 40, h: 52, hp: 2, speed: 62 }, zombie: { w: 30, h: 80, hp: 3, speed: 36, charge: 1.6 }, fan: { w: 30, h: 84, hp: 3, speed: 55 }, haredi: { w: 30, h: 86, hp: 3, speed: 50 },
+  farmer: { w: 30, h: 84, hp: 3, speed: 50 }, cow: { w: 66, h: 56, hp: 4, speed: 32, charge: 2.6 }, horse: { w: 58, h: 72, hp: 3, speed: 60, charge: 2.7 }, stork: { w: 38, h: 22, hp: 1 },
   wasp: { w: 34, h: 24, hp: 1 }, clock: { w: 38, h: 36, hp: 1 }, bat: { w: 42, h: 24, hp: 1 }, ghost: { w: 32, h: 36, hp: 2 }, pigeon: { w: 36, h: 24, hp: 1 }, drone: { w: 44, h: 26, hp: 1 },
 };
-const HAZ = { boulder: { r: 18, hp: 2, bounce: 0 }, book: { r: 13, hp: 1, bounce: 0.5 }, crystal: { r: 15, hp: 2, bounce: 0 }, barrel: { r: 17, hp: 3, bounce: 0 }, pumpkin: { r: 16, hp: 2, bounce: 0 }, ball: { r: 14, hp: 2, bounce: 0.55 }, tire: { r: 17, hp: 2, bounce: 0.3 } };
+const HAZ = { boulder: { r: 18, hp: 2, bounce: 0 }, book: { r: 13, hp: 1, bounce: 0.5 }, crystal: { r: 15, hp: 2, bounce: 0 }, barrel: { r: 17, hp: 3, bounce: 0 }, pumpkin: { r: 16, hp: 2, bounce: 0 }, ball: { r: 14, hp: 2, bounce: 0.55 }, tire: { r: 17, hp: 2, bounce: 0.3 }, instrument: { r: 17, hp: 2, bounce: 0.4 } };
 const BOSS = {
   troll: { w: 80, h: 165, shot: 'pebble' }, prof: { w: 62, h: 160, shot: 'bin' },
   golem: { w: 90, h: 160, shot: 'shard' }, wizard: { w: 70, h: 190, shot: 'fire' },
   nightlec: { w: 60, h: 175, shot: 'plane' }, blackhole: { w: 110, h: 150, shot: 'pebble' },
-  police: { w: 150, h: 235, shot: 'water' },
+  police: { w: 150, h: 235, shot: 'water' }, wannabe: { w: 70, h: 185, shot: 'note' },
 };
 const BINARY = ['110', '111', '1000011']; // 6, 7 and 67: only the professor (boss 1) uses them
 const TAUNTS = {
@@ -32,6 +33,7 @@ const TAUNTS = {
   wizard: ['חה חה חה!', 'לעולם לא תגיעו!', 'הכלוב שלי!'],
   nightlec: ['כזה מן…', 'פייתון!', 'תקשורת מחשבים!', 'בהצלחה לכם תלמידים!', 'כזה מן… פייתון!'],
   police: ['פנו את הכביש!', 'ההפגנה לא חוקית!', 'מכת״זית, אש!', 'לזוז! לזוז!', 'עוד צעד ואתם רטובים!'],
+  wannabe: ['אני לא גר בחווה', 'דו חוגי לנצח', 'קונסרבטריון'],
   blackhole: ['שלוווווורפ…', 'הכל נבלע!', 'אין יציאה מפ״ת!', 'עוד קצת… תתקרבו…'],
 };
 const LECTURER_LINES = ['מי שלא הגיש – נכשל!', 'זה יהיה במבחן!', 'נוכחות חובה!', 'תפתחו את ה-Python', 'בוחן פתע!', 'איפה הפרויקט ב-AI?'];
@@ -284,9 +286,10 @@ export class Game {
       const S = ENEMY[e.type];
       let box;
       if (e.kind === 'walker') {
-        const near = (e.type === 'knight' || e.type === 'zombie') && Math.abs(p.y - e.y) < 8 && Math.abs(p.x - e.x) < 260;
+        const near = S.charge && Math.abs(p.y - e.y) < 8 && Math.abs(p.x - e.x) < 260; // runs at the hero
         if (near) e.dir = Math.sign(p.x - e.x) || e.dir;
-        e.x += e.dir * S.speed * (near ? 1.6 : 1) * dt;
+        if (e.type === 'farmer') this.updateFarmer(e, dt, pb);
+        if (!(e.whipT > 0)) e.x += e.dir * S.speed * (near ? S.charge : 1) * dt;
         if (e.x < e.x1) { e.x = e.x1; e.dir = 1; } if (e.x > e.x2) { e.x = e.x2; e.dir = -1; }
         if (e.type === 'lecturer' || e.type === 'fan') {
           e.shootCd -= dt; e.throwT = Math.max(0, e.throwT - dt); e.sayT -= dt;
@@ -303,6 +306,16 @@ export class Game {
           if (e.shootCd <= 0) { e.say = PROTEST_LINES[Math.floor(Math.random() * PROTEST_LINES.length)]; e.sayT = 1.6; e.shootCd = rand(2.2, 4.5); }
         }
         box = footBox(e.x, e.y, S.w, S.h);
+      } else if (e.type === 'stork') { // flies above head height and drops eggs instead of diving
+        e.x += e.dir * 95 * dt;
+        if (e.x < e.x1) { e.x = e.x1; e.dir = 1; } if (e.x > e.x2) { e.x = e.x2; e.dir = -1; }
+        e.y = e.y0 - 25 + Math.sin(e.t * 2.2) * 8;
+        e.swoopCd -= dt;
+        if (e.swoopCd <= 0 && Math.abs(p.x - e.x) < 150 && p.y > e.y && p.y - e.y < 230) {
+          e.swoopCd = rand(1.8, 3.2);
+          this.shots.push({ x: e.x, y: e.y + 12, vx: e.dir * 60, vy: 0, g: 420, kind: 'egg', life: 4 });
+        }
+        box = midBox(e.x, e.y, S.w, S.h);
       } else {
         e.x += e.dir * 80 * dt;
         if (e.x < e.x1) { e.x = e.x1; e.dir = 1; } if (e.x > e.x2) { e.x = e.x2; e.dir = -1; }
@@ -318,6 +331,24 @@ export class Game {
     }
   }
 
+  // whip when the hero is close (jump over it or step back during the wind-up), pitchfork from afar (duck)
+  updateFarmer(e, dt, pb) {
+    const p = this.p, dist = Math.abs(p.x - e.x), level = Math.abs(p.y - e.y);
+    e.throwT = Math.max(0, e.throwT - dt); e.shootCd -= dt;
+    if (e.whipT > 0) {
+      const before = e.whipT; e.whipT -= dt;
+      if (before >= A.WHIP_HIT && e.whipT < A.WHIP_HIT) sfx('whip');
+      const x2 = e.x + e.dir * A.WHIP_REACH;
+      if (e.whipT > 0 && e.whipT < A.WHIP_HIT && overlap({ x1: Math.min(e.x, x2), x2: Math.max(e.x, x2), y1: e.y - 64, y2: e.y - 28 }, pb)) this.hurtPlayer();
+    } else if (e.shootCd <= 0 && level < 40 && dist < 430) {
+      e.dir = Math.sign(p.x - e.x) || e.dir;
+      if (dist < A.WHIP_REACH + 10) { e.whipT = A.WHIP_TIME; e.shootCd = rand(1.8, 2.6); }
+      else {
+        e.throwT = 0.35; e.shootCd = rand(2.8, 4.4); sfx('throw');
+        this.shots.push({ x: e.x + e.dir * 22, y: e.y - 60, vx: e.dir * 300, vy: 0, kind: 'fork', life: 3 });
+      }
+    }
+  }
   spawnHazard(x, y, dir) {
     const kind = this.L.def.hazard, h = HAZ[kind];
     this.hazards.push({ kind, x, y, r: h.r, vx: dir * this.L.def.hazardSpeed * 0.7, vy: -140, mode: 'fall', rot: 0, hp: h.hp, flash: 0, jumped: false, lastLad: null, hue: Math.floor(Math.random() * 360) });
@@ -353,6 +384,7 @@ export class Game {
           }
           if (Math.abs(h.y - p.y) < 400) { sfx('thud'); this.burst(h.x, pl.y, 4, ['#d9c7a8', '#fff'], 80, { g: 200, size: 3 }); }
           if (this.L.def.key === 'campus') sfx('paper');
+          if (h.kind === 'instrument' && Math.abs(h.y - p.y) < 400) sfx('note');
         }
       } else if (h.mode === 'ladder') {
         h.y += 150 * dt; h.rot += dt * 3;
@@ -397,8 +429,9 @@ export class Game {
     if (b.shotTimer <= 0 && p.y <= this.L.topY + 4) {
       this.bossShoot();
       b.shotTimer = rand(1.6, 2.8) * (phase2 ? 0.7 : 1);
-      sfx('throw');
+      sfx(b.type === 'wannabe' ? 'note' : 'throw');
     }
+    if (b.type === 'wannabe') this.updateParrot(dt);
     // the black hole drags the player toward it on its row (fight back by running away)
     if (def.pull && p.y <= this.L.topY + 5 && !p.climbing) p.x += Math.sign(b.x - p.x) * 70 * dt;
     b.box = footBox(b.x, b.y, BOSS[b.type].w, BOSS[b.type].h);
@@ -434,8 +467,21 @@ export class Game {
     }
     const dx = tx - sx, dy = ty - sy, d = Math.hypot(dx, dy) || 1, volley = { kind, done: false };
     for (const a of kind === 'triple' ? [-0.3, 0, 0.3] : [0]) {
-      this.shots.push({ x: sx, y: sy, vx: (Math.cos(a) * dx - Math.sin(a) * dy) / d * sp, vy: (Math.sin(a) * dx + Math.cos(a) * dy) / d * sp, kind: BOSS[b.type].shot, txt: BINARY[Math.floor(Math.random() * BINARY.length)], life: 5, volley });
+      this.shots.push({ x: sx, y: sy, vx: (Math.cos(a) * dx - Math.sin(a) * dy) / d * sp, vy: (Math.sin(a) * dx + Math.cos(a) * dy) / d * sp, kind: BOSS[b.type].shot, txt: BINARY[Math.floor(Math.random() * BINARY.length)], v: Math.floor(Math.random() * 4), life: 5, volley });
     }
+    b.shotN = (b.shotN || 0) + 1;
+    if (b.type === 'wannabe' && b.shotN % 3 === 0) b.echoT = 0.9;
+  }
+  // the parrot repeats every third shot of its owner: a single, slower and smaller note
+  updateParrot(dt) {
+    const b = this.boss, p = this.p;
+    b.parrotT = Math.max(0, (b.parrotT || 0) - dt);
+    if (!(b.echoT > 0)) return;
+    b.echoT -= dt;
+    if (b.echoT > 0 || p.y > this.L.topY + 4) return;
+    const x = b.x - b.face * 26, y = b.y - 140, dx = p.x - x, dy = p.y - 62 - y, d = Math.hypot(dx, dy) || 1;
+    this.shots.push({ x, y, vx: (dx / d) * 200, vy: (dy / d) * 200, kind: 'note', v: 1, s: 0.75, life: 5 });
+    b.parrotT = 1.1; b.parrotSay = (b.taunt || TAUNTS.wannabe[0]).split(' ').pop(); sfx('note');
   }
   // one lesson per volley: a hit makes that shot likelier, a dodge makes it rarer
   learnShot(volley, hit) {
@@ -452,10 +498,12 @@ export class Game {
       if (s.g) s.vy += s.g * shotDt;
       s.x += s.vx * shotDt; s.y += s.vy * shotDt; s.life -= shotDt;
       if (inBox(s.x, s.y, pb, 4)) { s.life = 0; if (s.volley && p.inv <= 0) this.learnShot(s.volley, true); this.hurtPlayer(); }
+      else if (s.kind === 'egg' && this.landOn(s.x, s.y - s.vy * shotDt, s.y, 0)) { s.life = 0; this.burst(s.x, s.y, 9, ['#fff3dc', '#ffd23f', '#ffb020'], 110, { g: 500, size: 4 }); sfx('land'); }
       else if (s.volley && (s.x - p.x) * Math.sign(s.vx) > 30) this.learnShot(s.volley, false); // flew past the player
     }
     this.shots = this.shots.filter((s) => s.life > 0);
     if (L.def.protest) { this.shoutT -= dt; if (this.shoutT <= 0) { sfx('shout'); this.shoutT = rand(1.4, 2.8); } }
+    if (L.def.key === 'farm') { this.shoutT -= dt; if (this.shoutT <= 0) { sfx('moo'); this.shoutT = rand(5, 10); } }
     // things falling from the sky: exam papers (campus), spiders (night), cups (Petah Tikva)
     if (L.def.papers || L.def.rain) {
       if (L.def.papers) {
@@ -655,7 +703,7 @@ export class Game {
     for (const e of this.enemies) {
       if (e.hp <= 0 || !vis(e.y)) continue;
       if (e.flash > 0 && Math.floor(t * 40) % 2) continue;
-      A.ENEMY_DRAW[e.type](c, e.x, e.y, e.dir, e.t, e.v, e.throwT > 0);
+      A.ENEMY_DRAW[e.type](c, e.x, e.y, e.dir, e.t, e.v, e.throwT > 0, e.whipT);
       if (e.sayT > 0) this.bubble(c, e.x, e.y - 115, e.say, t);
     }
     this.enemies = this.enemies.filter((e) => e.hp > 0);
@@ -667,6 +715,7 @@ export class Game {
       else if (h.kind === 'crystal') A.drawCrystalBall(c, h.x, h.y, h.r, h.rot);
       else if (h.kind === 'pumpkin') A.drawPumpkinBall(c, h.x, h.y, h.r, h.rot, t);
       else if (h.kind === 'ball') A.drawFootball(c, h.x, h.y, h.r, h.rot);
+      else if (h.kind === 'instrument') A.drawInstrument(c, h.x, h.y, h.r, h.rot, h.hue % 4);
       else if (h.kind === 'tire') A.drawTire(c, h.x, h.y, h.r, h.rot, t);
       else A.drawBarrel(c, h.x, h.y, h.r, h.rot, t);
     }
@@ -677,10 +726,11 @@ export class Game {
       if (!(b.flash > 0 && Math.floor(t * 40) % 2)) {
         c.save();
         if (b.dead) { c.globalAlpha = Math.max(0, 1 - b.deathT / 1.6); c.translate(rand(-4, 4), b.deathT * 20); }
-        A.BOSS_DRAW[b.type](c, b.x, b.y, b.face, b.t, k);
+        A.BOSS_DRAW[b.type](c, b.x, b.y, b.face, b.t, k, b.parrotT > 0);
         c.restore();
       }
       if (b.tauntT > 0 && !b.dead) this.bubble(c, b.x + b.face * 30, b.y - BOSS[b.type].h - 30, b.taunt, t);
+      if (b.parrotT > 0 && !b.dead) this.bubble(c, b.x - b.face * 40, b.y - 262, `${b.parrotSay}! ${b.parrotSay}!`, t);
     }
 
     if (!(p.inv > 0 && this.state === 'play' && Math.floor(t * 15) % 2)) {
@@ -691,7 +741,7 @@ export class Game {
       if (this.state === 'dying') { c.translate(p.x, p.y - 40); c.rotate(p.rot); c.translate(-p.x, -(p.y - 40)); }
       if (this.state === 'clear') { const s = Math.max(0, 1 - this.stateT / 1.2); c.translate(p.x, p.y - 40); c.rotate(this.stateT * 8); c.scale(s, s); c.translate(-p.x, -(p.y - 40)); }
       const gradCap = this.state === 'rescue' && this.stateT > 1.2;
-      A.drawPerson(c, p.x, p.y, p.face, (L.def.protest ? A.PROTEST_HERO : A.HEROES)[this.hero], A.heroPose(st, p.phase, t, shooting), { t, s: HERO_S, speed: Math.abs(p.vx), shooting, expression: exp, blink: p.blink > 0, gradCap });
+      A.drawPerson(c, p.x, p.y, p.face, (A.LEVEL_HERO[L.def.key] || A.HEROES)[this.hero], A.heroPose(st, p.phase, t, shooting), { t, s: HERO_S, speed: Math.abs(p.vx), shooting, expression: exp, blink: p.blink > 0, gradCap });
       c.restore();
       if (p.shield > 0) A.drawShield(c, p.x, p.y, t);
     }
@@ -706,6 +756,9 @@ export class Game {
       else if (s.kind === 'bin') A.drawBinary(c, s.x, s.y, s.txt, t);
       else if (s.kind === 'cup') A.drawCup(c, s.x, s.y, t * 9);
       else if (s.kind === 'plane') A.drawPlane(c, s.x, s.y, Math.atan2(s.vy, s.vx));
+      else if (s.kind === 'note') A.drawNote(c, s.x, s.y, s.v, t, s.s);
+      else if (s.kind === 'fork') A.drawPitchfork(c, s.x, s.y, Math.atan2(s.vy, s.vx));
+      else if (s.kind === 'egg') A.drawEgg(c, s.x, s.y, Math.sin(t * 6) * 0.3);
       else if (s.kind === 'water') A.drawWater(c, s.x, s.y, Math.atan2(s.vy, s.vx), t);
       else if (s.kind === 'shard') A.drawShard(c, s.x, s.y, Math.atan2(s.vy, s.vx), t);
       else A.drawBoulder(c, s.x, s.y, 9, t * 8);

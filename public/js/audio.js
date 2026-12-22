@@ -65,6 +65,9 @@ export function sfx(name) {
     case 'win': arp(523, [0, 4, 7, 12, 7, 12, 16, 19, 24], 0.11, 'square', 0.12, 0.2); break;
     case 'over': arp(330, [7, 4, 0, -5, -12], 0.22, 'square', 0.12, 0.3); break;
     case 'shout': noise(0.6, 0.1, 700); tone(250, 0.22, 'sawtooth', 0.05, 215); tone(330, 0.4, 'sawtooth', 0.05, 230, 0.2); break; // "גוו-עלד" from the crowd
+    case 'moo': tone(150, 0.8, 'sawtooth', 0.06, 98); tone(152, 0.8, 'triangle', 0.1, 100); break;
+    case 'note': tone(523 * 2 ** ([0, 2, 4, 7, 9][Math.floor(Math.random() * 5)] / 12), 0.3, 'triangle', 0.18); break;
+    case 'whip': noise(0.07, 0.35, 7000); tone(1800, 0.06, 'square', 0.06, 500); break;
     case 'start': arp(523, [0, 7, 12], 0.07, 'square', 0.12); break;
   }
 }
@@ -76,6 +79,7 @@ const SONGS = {
   night: { bpm: 100, lead: [69, 0, 72, 0, 68, 0, 71, 0, 69, 72, 76, 75, 74, 0, 68, 0], bass: [45, 45, 44, 44, 45, 45, 41, 40] },
   petah: { bpm: 150, lead: [72, 72, 76, 72, 79, 0, 76, 0, 74, 74, 77, 74, 81, 0, 79, 0], bass: [48, 48, 43, 43, 50, 50, 43, 43] },
   road4: { bpm: 140, lead: [64, 65, 68, 65, 64, 0, 68, 69, 71, 69, 68, 65, 64, 0, 64, 0], bass: [40, 40, 45, 45, 44, 44, 40, 40] },
+  farm: { bpm: 132, lead: [67, 71, 74, 71, 76, 74, 71, 67, 72, 76, 79, 76, 74, 71, 69, 0], bass: [43, 50, 43, 50, 48, 55, 50, 50] },
   castle: { bpm: 144, lead: [69, 72, 76, 80, 81, 80, 76, 72, 74, 77, 81, 77, 76, 72, 71, 68], bass: [45, 45, 41, 41, 38, 38, 40, 40] },
 };
 function schedule() {
