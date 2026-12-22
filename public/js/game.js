@@ -37,6 +37,7 @@ const TAUNTS = {
 const LECTURER_LINES = ['מי שלא הגיש – נכשל!', 'זה יהיה במבחן!', 'נוכחות חובה!', 'תפתחו את ה-Python', 'בוחן פתע!', 'איפה הפרויקט ב-AI?'];
 const FAN_LINES = [['אוֹלֶה, אוֹלֶה!', 'שופט, משקפיים!', 'יאללה צהובים!', 'צהוב-שחור!'], ['אוֹלֶה, אוֹלֶה!', 'שופט, משקפיים!', 'יאללה אדומים!', 'אדום-לבן!']]; // by team (e.v)
 const PROTEST_LINES = ['גוועלד!', 'עד מתי?!', 'גוועלד!!!', 'עד מתייי?!', 'לא זזים!', 'גוווועלד!'];
+const EASY_SLOW = 0.85; // phones: enemies, their shots and rolling objects run at this speed
 const EXAM_TIME = 120; // 2:00, the levels are 1.5x wide
 const POWER_TEXT = { spread: 'יריה משולשת!', rapid: 'יריה מהירה!', shield: 'מגן!', heart: 'חיים נוספים!', coffee: 'קפה! מהירות!' };
 export const RESCUE_NAME = { princess: 'הנסיכה', prince: 'הנסיך' };
@@ -76,9 +77,10 @@ export class Game {
   }
 
   // ---------- lifecycle ----------
-  start(hero, rescue, level = 0) {
-    this.hero = hero; this.rescue = rescue;
-    this.score = 0; this.lives = 4; this.levelIdx = level; this.god = false; this.cheated = false;
+  // easy = touch controls: more forgiving input, slower threats and one extra heart (not counted in the bonus)
+  start(hero, rescue, level = 0, easy = false) {
+    this.hero = hero; this.rescue = rescue; this.easy = easy;
+    this.score = 0; this.lives = easy ? 5 : 4; this.levelIdx = level; this.god = false; this.cheated = false;
     this.in.reset(); this.paused = false;
     this.load(level);
     this.running = true;
@@ -97,7 +99,7 @@ export class Game {
   load(i) {
     const L = (this.L = buildLevel(i));
     this.world = makeWorld(L.def.key, L);
-    this.p = { x: L.start.x, y: L.start.y, vx: 0, vy: 0, face: 1, onGround: true, climbing: null, coyote: 0, cool: 0, shootT: 0, inv: 0, hurtT: 0, phase: 0, state: 'idle', blinkT: 2, blink: 0, shield: 0, rot: 0, power: { spread: 0, rapid: 0, coffee: 0 } };
+    this.p = { x: L.start.x, y: L.start.y, vx: 0, vy: 0, face: 1, onGround: true, climbing: null, coyote: 0, jumpBuf: 0, hopT: 0, cool: 0, shootT: 0, inv: 0, hurtT: 0, phase: 0, state: 'idle', blinkT: 2, blink: 0, shield: 0, rot: 0, power: { spread: 0, rapid: 0, coffee: 0 } };
     this.coins = L.coins.map((c) => ({ ...c }));
     this.gems = L.gems.map((g) => ({ ...g }));
     this.powerups = L.powerups.map((p) => ({ ...p }));
@@ -129,8 +131,9 @@ export class Game {
     else if (this.state === 'play') {
       this.levelTime += dt;
       this.updatePlayer(dt);
-      this.updateEnemies(dt);
-      this.updateHazards(dt);
+      const threatDt = this.easy ? dt * EASY_SLOW : dt;
+      this.updateEnemies(threatDt);
+      this.updateHazards(threatDt);
       this.updateBoss(dt);
       this.updateExtras(dt);
       this.updateBullets(dt);
@@ -162,7 +165,7 @@ export class Game {
     this.shake = Math.max(0, this.shake - dt * 30);
   }
 
-  ladderAt(x, y) { return this.L.ladders.find((l) => Math.abs(l.x - x) < 16 && y >= l.top - 2 && y <= l.bottom + 2); }
+  ladderAt(x, y) { return this.L.ladders.find((l) => Math.abs(l.x - x) < (this.easy ? 28 : 16) && y >= l.top - 2 && y <= l.bottom + 2); }
   landOn(x, prevY, y, m) {
     let best = null;
     for (const pl of this.L.platforms) {
@@ -171,11 +174,16 @@ export class Game {
     return best;
   }
   platformUnder(x, footY) { return this.L.platforms.find((pl) => x >= pl.x1 && x <= pl.x2 && Math.abs(pl.y - footY) < 2); }
-  playerBox() { return footBox(this.p.x, this.p.y, 26, this.p.crouch ? 50 : 72); }
+  playerBox() {
+    const { x, y, crouch } = this.p;
+    return this.easy ? footBox(x, y, 20, crouch ? 44 : 66) : footBox(x, y, 26, crouch ? 50 : 72);
+  }
 
   updatePlayer(dt) {
     const p = this.p, I = this.in;
     const jumpHit = I.jumpHit; I.jumpHit = false;
+    // phones: a press just before landing still jumps
+    p.jumpBuf = jumpHit && this.easy ? 0.12 : Math.max(0, p.jumpBuf - dt); p.hopT = Math.max(0, p.hopT - dt);
     p.inv = Math.max(0, p.inv - dt); p.hurtT = Math.max(0, p.hurtT - dt); p.cool -= dt; p.shootT -= dt;
     p.shield = Math.max(0, p.shield - dt);
     for (const k in p.power) p.power[k] = Math.max(0, p.power[k] - dt);
@@ -198,7 +206,7 @@ export class Game {
       const lad = this.ladderAt(p.x, p.y);
       // up + fire means "aim up", so it doesn't grab a ladder
       if (lad && ((I.up && !I.fire && p.y > lad.top + 1) || (I.down && p.onGround && Math.abs(p.y - lad.top) < 3))) {
-        p.climbing = lad; p.x = lad.x; p.vx = 0; p.vy = 0; p.onGround = false; p.crouch = false;
+        p.climbing = lad; p.x = lad.x; p.vx = 0; p.vy = 0; p.jumpBuf = 0; p.onGround = false; p.crouch = false;
         if (I.down) p.y += 3;
         p.state = 'climb';
       } else {
@@ -206,11 +214,13 @@ export class Game {
         p.crouch = I.down && p.onGround && !jumpHit;
         if (p.crouch) p.vx = clamp(p.vx, -spd * 0.4, spd * 0.4);
         p.coyote = p.onGround ? 0.1 : p.coyote - dt;
-        if (jumpHit && p.coyote > 0) {
+        if ((jumpHit || p.jumpBuf > 0) && p.coyote > 0) {
+          if (!jumpHit) p.hopT = 0.1; // the button may already be up: still give a usable hop
+          p.jumpBuf = 0;
           p.vy = -JUMP_V; p.onGround = false; p.coyote = 0; sfx('jump');
           this.burst(p.x, p.y, 6, ['#fff', '#ffe9c2'], 90, { g: 200, size: 4 });
         }
-        if (!I.jump && p.vy < -260) p.vy = -260;
+        if (!I.jump && p.hopT <= 0 && p.vy < -260) p.vy = -260;
         p.vy = Math.min(p.vy + G * dt, 950);
         const prevY = p.y;
         p.x = clamp(p.x + p.vx * dt, 16, this.L.width - 16);
@@ -231,11 +241,25 @@ export class Game {
     p.cool = p.power.rapid > 0 ? 0.1 : 0.22; p.shootT = 0.16;
     p.aimUp = this.in.up && !p.crouch;
     const x = p.x + p.face * (p.aimUp ? 9 : 40), y = p.y - (p.aimUp ? 94 : p.crouch ? 30 : 53);
-    const base = p.aimUp ? -Math.PI / 2 : p.face > 0 ? 0 : Math.PI;
+    const base = p.aimUp ? -Math.PI / 2 : this.easy ? this.assistAngle(x, y) : p.face > 0 ? 0 : Math.PI;
     const angs = p.power.spread > 0 ? [-0.2, 0, 0.2] : [0];
     const top = p.y <= this.L.topY + 4; // only shots fired from the boss's own floor can hurt it
     angs.forEach((a) => this.bullets.push({ x, y, top, vx: Math.cos(base + a) * 820, vy: Math.sin(base + a) * 820, life: 0.9, hue: (this.t * 300) % 360 }));
     sfx('shoot');
+  }
+  // phones: tilt the shot (up to ~24°) toward the target closest to the line of fire; straight if one is already on it
+  assistAngle(x, y) {
+    const { face } = this.p, b = this.boss;
+    const boxes = this.enemies.filter((e) => e.hp > 0 && e.box).map((e) => e.box);
+    for (const h of this.hazards) boxes.push(midBox(h.x, h.y, h.r * 2, h.r * 2));
+    if (!b.dead && b.box && this.p.y <= this.L.topY + 4) boxes.push(b.box);
+    let slope = 0.45, dy = 0, dx = 1;
+    for (const o of boxes) {
+      const ox = ((o.x1 + o.x2) / 2 - x) * face, off = Math.abs(clamp(y, o.y1, o.y2) - y) / ox;
+      if (ox < 10 || ox > 380 || off >= slope) continue;
+      slope = off; dx = ox; dy = off ? (o.y1 + o.y2) / 2 - y : 0;
+    }
+    return Math.atan2(dy, dx * face);
   }
   hurtPlayer(rolling = false) {
     const p = this.p;
@@ -388,9 +412,10 @@ export class Game {
   updateExtras(dt) {
     const p = this.p, L = this.L, pb = this.playerBox(), cy = this.cam.y;
     // enemy projectiles
+    const shotDt = this.easy ? dt * EASY_SLOW : dt;
     for (const s of this.shots) {
-      if (s.g) s.vy += s.g * dt;
-      s.x += s.vx * dt; s.y += s.vy * dt; s.life -= dt;
+      if (s.g) s.vy += s.g * shotDt;
+      s.x += s.vx * shotDt; s.y += s.vy * shotDt; s.life -= shotDt;
       if (inBox(s.x, s.y, pb, 4)) { s.life = 0; this.hurtPlayer(); }
     }
     this.shots = this.shots.filter((s) => s.life > 0);
@@ -497,7 +522,7 @@ export class Game {
     for (const u of this.powerups) {
       if (u.taken || !near(u, 40)) continue;
       u.taken = true; sfx('power');
-      if (u.kind === 'heart') this.lives = Math.min(5, this.lives + 1);
+      if (u.kind === 'heart') this.lives = Math.min(this.easy ? 6 : 5, this.lives + 1);
       else if (u.kind === 'shield') p.shield = 12;
       else p.power[u.kind] = u.kind === 'coffee' ? 10 : 12;
       this.text(u.x, u.y - 30, POWER_TEXT[u.kind], A.POWER_COLORS[u.kind], 24);
@@ -517,7 +542,7 @@ export class Game {
     if (this.cage && this.boss.gone) {
       this.cage.open = Math.min(1, this.cage.open + dt * 0.7);
       if (this.cage.open > 0.6 && Math.abs(p.x - this.cage.x) < 90 && Math.abs(p.y - this.cage.y) < 12) {
-        this.bonus = Math.max(0, Math.round(3000 - this.levelTime * 6)) + this.lives * 1000;
+        this.bonus = Math.max(0, Math.round(3000 - this.levelTime * 6)) + (this.easy ? this.lives - 1 : this.lives) * 1000;
         this.score += this.bonus; this.state = 'rescue'; this.stateT = 0; stopMusic(); sfx('win');
         p.vx = 0; p.face = Math.sign(this.cage.x - p.x) || 1;
       }
