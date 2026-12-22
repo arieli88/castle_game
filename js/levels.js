@@ -3,21 +3,21 @@ export const W = 960, H = 540, ROW_H = 160, PLAT_H = 22;
 const START_X = 250; // clear of the phone d-pad in the bottom-left corner
 
 export const LEVELS = [
-  { key: 'campus', name: 'קמפוס בר-אילן', rows: 7, seed: 12, gapChance: 0.3, floats: 2, walkerChance: 0.8, walker: ['exam', 'lecturer'], flyers: 6, flyer: 'clock', wide: 1.5,
+  { key: 'campus', name: 'קמפוס בר-אילן', rows: 7, seed: 12, gapChance: 0.3, floats: 2, walkerChance: 0.8, walker: ['exam', 'lecturer'], flyers: 6, flyer: 'clock', wide: 1.5, trap: { kind: 'shelf', count: 4, w: 100 },
     boss: 'prof', bossName: "פרופ' דדליין", bossHp: 20, hazard: 'book', throwEvery: 3.6, hazardSpeed: 135, papers: true, powers: ['coffee', 'rapid', 'heart', 'shield'],
     tip: "פרופ' דדליין זורק ספרים, מרצים זורקים מבחנים, והשעון מתקתק עד המבחן!" },
   { key: 'night', name: 'בר-אילן בלילה', rows: 8, seed: 31, gapChance: 0.3, floats: 2, walkerChance: 0.85, walker: ['zombie', 'jack'], flyers: 9, flyer: ['ghost', 'bat'], wide: 1.5,
     boss: 'nightlec', bossName: 'ד״ר כזה-מן', bossHp: 28, hazard: 'pumpkin', throwEvery: 3.2, hazardSpeed: 150, rain: 'spider', rainEvery: [1.2, 2.0], powers: ['shield', 'spread', 'heart', 'rapid'],
     tip: 'ערפל בקמפוס… זומבים של שבוע מבחנים, עכבישים מהתקרה, וד״ר כזה-מן מחכה למעלה עם המקל!' },
-  { key: 'petah', name: 'פתח תקווה – החור השחור', rows: 8, seed: 44, gapChance: 0.35, floats: 3, walkerChance: 0.85, walker: 'fan', flyers: 9, flyer: 'pigeon', wide: 1.5,
+  { key: 'petah', name: 'פתח תקווה – החור השחור', rows: 8, seed: 44, gapChance: 0.35, floats: 3, walkerChance: 0.85, walker: 'fan', flyers: 9, flyer: 'pigeon', wide: 1.5, trap: { kind: 'hole', count: 6, w: 84 },
     boss: 'blackhole', bossName: 'החור השחור', bossHp: 34, hazard: 'ball', throwEvery: 3.0, hazardSpeed: 160, rain: 'cup', rainEvery: [1.0, 1.7], pull: true, powers: ['shield', 'spread', 'heart', 'rapid', 'coffee'],
     tip: 'פתח תקווה נבלעת! אוהדים בצהוב-שחור ובאדום-לבן זורקים כוסות, והחור מושך אליו!' },
-  { key: 'road4', name: 'כביש 4 – ההפגנה', rows: 8, seed: 77, gapChance: 0.3, floats: 2, walkerChance: 0.9, walker: 'haredi', flyers: 8, wide: 1.5, flyer: 'drone',
+  { key: 'road4', name: 'כביש 4 – ההפגנה', rows: 8, seed: 77, gapChance: 0.3, floats: 2, walkerChance: 0.9, walker: 'haredi', flyers: 8, wide: 1.5, flyer: 'drone', trap: { kind: 'manhole', count: 5, w: 68 },
     boss: 'police', bossName: 'השוטר הרכוב', bossHp: 36, hazard: 'tire', throwEvery: 3.0, hazardSpeed: 160, protest: true, powers: ['shield', 'rapid', 'heart', 'spread'],
     tip: 'כביש 4 חסום! כולם צועקים "גוועלד!" ו"עד מתי?!", והשוטר הרכוב מחכה למעלה עם מכת״זית!' },
-  { key: 'farm', name: 'החווה בגבעת אלה', rows: 8, seed: 63, gapChance: 0.3, floats: 2, walkerChance: 0.9, walker: ['farmer', 'cow', 'farmer', 'horse'], flyers: 7, wide: 1.5, flyer: 'stork',
+  { key: 'farm', name: 'החווה בגבעת אלה', rows: 8, seed: 63, gapChance: 0.3, floats: 2, walkerChance: 0.9, walker: ['farmer', 'cow', 'farmer', 'horse'], flyers: 7, wide: 1.5, flyer: 'stork', trap: { kind: 'swamp', count: 5, w: 190 },
     boss: 'wannabe', bossName: 'ובאנב מען', bossHp: 38, hazard: 'instrument', throwEvery: 2.9, hazardSpeed: 162, powers: ['shield', 'coffee', 'heart', 'spread'],
-    tip: 'עמק יזראעל: פרות וסוסים מסתערים, ציפורים מפילות ביצים, וובאנב מען מנגן לכם על העצבים!' },
+    tip: 'עמק יזרעאל: פרות וסוסים מסתערים, ציפורים מפילות ביצים, וובאנב מען מנגן לכם על העצבים!' },
   { key: 'castle', name: 'חומות הטירה', rows: 9, seed: 5, gapChance: 0.35, floats: 2, walkerChance: 0.75, walker: 'knight', flyers: 9, wide: 1.5, flyer: 'ghost',
     boss: 'wizard', bossName: 'המכשף האפל', bossHp: 40, hazard: 'barrel', throwEvery: 2.8, hazardSpeed: 165, fireballs: true, final: true, powers: ['spread', 'shield', 'heart', 'rapid', 'heart'],
     tip: 'המכשף האפל כלא את {who} ואת הדיפלומה שלך בראש הטירה!' },
@@ -127,8 +127,22 @@ export function buildLevel(idx) {
     flyers.push({ type: pick(def.flyer), x: R(100, LW - 100), y0: r.y - 80, ph: rng() * 6 });
   }
 
+  // floor traps: middle rows only, away from ladders and floats, with floor below. Own rng, so the maps stay as they were
+  const traps = [];
+  if (def.trap) {
+    const { kind, count, w } = def.trap, tr = mulberry32(def.seed * 31);
+    for (let tries = 0; tries < 600 && traps.length < count; tries++) {
+      const i = 1 + Math.floor(tr() * (n - 2)), r = rows[i], x = Math.round(120 + tr() * (LW - 240));
+      if (!inSeg(r, x, w / 2 + 30) || !inSeg(rows[i - 1], x, w / 2)) continue;
+      if (ladders.some((l) => Math.abs(l.x - x) < w / 2 + 60 && (l.top === r.y || l.bottom === r.y))) continue;
+      if (platforms.some((p) => p.float && p.row === i && p.x2 > x - w / 2 - 30 && p.x1 < x + w / 2 + 30)) continue;
+      if (traps.some((q) => q.y === r.y && Math.abs(q.x - x) < w + 160) || traps.filter((q) => q.y === r.y).length > 1) continue;
+      traps.push({ kind, x, y: r.y, w, ph: tr() * 7 });
+    }
+  }
+
   return {
-    def, idx, width: LW, height, groundY, rows, platforms, ladders, coins, gems, powerups, walkers, flyers, decor,
+    traps, def, idx, width: LW, height, groundY, rows, platforms, ladders, coins, gems, powerups, walkers, flyers, decor,
     boss: { type: def.boss, x: bossX, y: top.y, face: top.open, hp: def.bossHp },
     cageX, topY: top.y, start: { x: START_X, y: groundY },
   };

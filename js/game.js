@@ -110,6 +110,7 @@ export class Game {
       ...L.walkers.map((w) => ({ ...w, kind: 'walker', dir: Math.random() < 0.5 ? 1 : -1, hp: ENEMY[w.type].hp, flash: 0, t: Math.random() * 5, v: Math.floor(Math.random() * 4), shootCd: rand(1.5, 3), throwT: 0, sayT: 0 })),
       ...L.flyers.map((f) => ({ ...f, kind: 'flyer', y: f.y0, yOff: 0, dir: Math.random() < 0.5 ? 1 : -1, hp: ENEMY[f.type].hp, flash: 0, t: f.ph, x1: Math.max(60, f.x - 420), x2: Math.min(L.width - 60, f.x + 420), swoop: 0, swoopCd: rand(1, 4) })),
     ];
+    this.traps = L.traps.map((q) => ({ ...q, stand: 0, broken: 0 }));
     this.hazards = []; this.bullets = []; this.shots = []; this.papers = []; this.stalas = []; this.parts = []; this.texts = [];
     this.boss = { ...L.boss, max: L.boss.hp, timer: 2.2, shotTimer: 3.5, throwT: 0, flash: 0, dead: false, gone: false, deathT: 0, taunt: null, tauntT: 0, t: 0 };
     this.portal = null;
@@ -134,6 +135,7 @@ export class Game {
     else if (this.state === 'play') {
       this.levelTime += dt;
       this.updatePlayer(dt);
+      this.updateTraps(dt);
       const threatDt = this.easy ? dt * EASY_SLOW : dt;
       this.updateEnemies(threatDt);
       this.updateHazards(threatDt);
@@ -190,7 +192,8 @@ export class Game {
     p.inv = Math.max(0, p.inv - dt); p.hurtT = Math.max(0, p.hurtT - dt); p.cool -= dt; p.shootT -= dt;
     p.shield = Math.max(0, p.shield - dt);
     for (const k in p.power) p.power[k] = Math.max(0, p.power[k] - dt);
-    const spd = RUN * (p.power.coffee > 0 ? 1.35 : 1);
+    const swamp = p.onGround && !p.climbing && this.trapUnder()?.kind === 'swamp';
+    const spd = RUN * (p.power.coffee > 0 ? 1.35 : 1) * (swamp ? 0.4 : 1);
     const dir = (I.right ? 1 : 0) - (I.left ? 1 : 0);
 
     if (p.climbing) {
@@ -220,7 +223,7 @@ export class Game {
         if ((jumpHit || p.jumpBuf > 0) && p.coyote > 0) {
           if (!jumpHit) p.hopT = 0.1; // the button may already be up: still give a usable hop
           p.jumpBuf = 0;
-          p.vy = -JUMP_V; p.onGround = false; p.coyote = 0; sfx('jump');
+          p.vy = -JUMP_V * (swamp ? 0.78 : 1); p.onGround = false; p.coyote = 0; sfx('jump');
           this.burst(p.x, p.y, 6, ['#fff', '#ffe9c2'], 90, { g: 200, size: 4 });
         }
         if (!I.jump && p.hopT <= 0 && p.vy < -260) p.vy = -260;
@@ -238,6 +241,36 @@ export class Game {
       }
     }
     if (I.fire && p.cool <= 0 && !p.climbing) this.shoot();
+  }
+  // ---------- floor traps: all of them drop the hero to the floor below, without costing a heart ----------
+  trapUnder() { const p = this.p; return this.traps.find((q) => Math.abs(p.y - q.y) < 2 && Math.abs(p.x - q.x) < q.w / 2 - 6); }
+  // black holes: 0 closed, a small swirl as a warning, then 1 = open
+  holeOpen(q) {
+    const c = (this.levelTime + q.ph) % 7;
+    return c < 3 ? 0 : c < 4.2 ? 0.3 : c < 4.4 ? 0.3 + (c - 4.2) * 3.5 : c < 6.8 ? 1 : (7 - c) * 5;
+  }
+  updateTraps(dt) {
+    const p = this.p, on = p.onGround && !p.climbing ? this.trapUnder() : null;
+    for (const q of this.traps) {
+      q.broken = Math.max(0, q.broken - dt);
+      if (q !== on) { q.stand = Math.max(0, q.stand - dt * 2); continue; }
+      if (q.kind === 'swamp') { q.stand = p.crouch ? q.stand + dt : Math.max(0, q.stand - dt * 2); if (q.stand > 2) this.dropPlayer(q); } // sinks only while crouching
+      else if (q.kind === 'manhole') { q.stand = p.crouch ? q.stand + dt : 0; if (q.stand > 0.25) this.dropPlayer(q); }
+      else if (q.kind === 'hole') { if (this.holeOpen(q) >= 1) this.dropPlayer(q); }
+      else if (q.kind === 'shelf') { // loose bookshelf: gives way after a second and is refilled 3 seconds later
+        q.stand += dt;
+        if (q.broken > 0 || q.stand > 1) {
+          if (!q.broken) { q.broken = 3; this.burst(q.x, q.y + 8, 22, ['#ff5fa8', '#ffd23f', '#22e4ff', '#7cff6b', '#fff'], 190, { g: 700, size: 7 }); sfx('thud'); }
+          this.dropPlayer(q);
+        }
+      }
+    }
+  }
+  dropPlayer(q) {
+    const p = this.p;
+    q.stand = 0; p.y = q.y + 4; p.vy = 60; p.vx = 0; p.onGround = false; p.crouch = false; p.coyote = 0; p.jumpBuf = 0; p.state = 'fall';
+    this.burst(p.x, q.y, 10, q.kind === 'swamp' ? ['#5d5a2a', '#8a8640'] : ['#a06bff', '#fff', '#8b90ad'], 150);
+    this.text(p.x, q.y - 60, 'נופלים!', '#ffd23f', 24); sfx('throw');
   }
   shoot() {
     const p = this.p;
@@ -334,19 +367,18 @@ export class Game {
   // whip when the hero is close (jump over it or step back during the wind-up), pitchfork from afar (duck)
   updateFarmer(e, dt, pb) {
     const p = this.p, dist = Math.abs(p.x - e.x), level = Math.abs(p.y - e.y);
-    e.throwT = Math.max(0, e.throwT - dt); e.shootCd -= dt;
+    e.throwT = Math.max(0, e.throwT - dt); e.shootCd -= dt; e.whipCd = Math.max(0, (e.whipCd || 0) - dt);
+    e.near = level < 40 && dist < A.WHIP_REACH + 20; // swaps the pitchfork for the whip
     if (e.whipT > 0) {
       const before = e.whipT; e.whipT -= dt;
       if (before >= A.WHIP_HIT && e.whipT < A.WHIP_HIT) sfx('whip');
       const x2 = e.x + e.dir * A.WHIP_REACH;
       if (e.whipT > 0 && e.whipT < A.WHIP_HIT && overlap({ x1: Math.min(e.x, x2), x2: Math.max(e.x, x2), y1: e.y - 64, y2: e.y - 28 }, pb)) this.hurtPlayer();
+    } else if (e.near) {
+      if (e.whipCd <= 0) { e.dir = Math.sign(p.x - e.x) || e.dir; e.whipT = A.WHIP_TIME; e.whipCd = rand(1.7, 2.4); }
     } else if (e.shootCd <= 0 && level < 40 && dist < 430) {
-      e.dir = Math.sign(p.x - e.x) || e.dir;
-      if (dist < A.WHIP_REACH + 10) { e.whipT = A.WHIP_TIME; e.shootCd = rand(1.8, 2.6); }
-      else {
-        e.throwT = 0.35; e.shootCd = rand(2.8, 4.4); sfx('throw');
-        this.shots.push({ x: e.x + e.dir * 22, y: e.y - 60, vx: e.dir * 300, vy: 0, kind: 'fork', life: 3 });
-      }
+      e.dir = Math.sign(p.x - e.x) || e.dir; e.throwT = 0.35; e.shootCd = rand(2.8, 4.4); sfx('throw');
+      this.shots.push({ x: e.x + e.dir * 22, y: e.y - 60, vx: e.dir * 300, vy: 0, kind: 'fork', life: 3 });
     }
   }
   spawnHazard(x, y, dir) {
@@ -476,12 +508,34 @@ export class Game {
   updateParrot(dt) {
     const b = this.boss, p = this.p;
     b.parrotT = Math.max(0, (b.parrotT || 0) - dt);
+    this.updateParrotDive(dt);
+    if (b.dive) return;
     if (!(b.echoT > 0)) return;
     b.echoT -= dt;
     if (b.echoT > 0 || p.y > this.L.topY + 4) return;
     const x = b.x - b.face * 26, y = b.y - 140, dx = p.x - x, dy = p.y - 62 - y, d = Math.hypot(dx, dy) || 1;
     this.shots.push({ x, y, vx: (dx / d) * 200, vy: (dy / d) * 200, kind: 'note', v: 1, s: 0.75, life: 5 });
     b.parrotT = 1.1; b.parrotSay = (b.taunt || TAUNTS.wannabe[0]).split(' ').pop(); sfx('note');
+  }
+  // at 30% health the parrot leaves the shoulder and dives once or twice at head height: duck or move away
+  updateParrotDive(dt) {
+    const b = this.boss, p = this.p, home = { x: b.x - b.face * 26, y: b.y - 132 };
+    if (b.hp <= b.max * 0.3 && b.divesLeft === undefined) { b.divesLeft = Math.random() < 0.5 ? 1 : 2; b.diveWait = 0.1; }
+    if (!b.dive) {
+      if (!b.divesLeft || (b.diveWait -= dt) > 0 || p.y > this.L.topY + 4) return;
+      b.divesLeft--; b.dive = { ...home, leg: 0, wait: 0.45, face: b.face };
+      b.parrotT = 0.9; b.parrotSay = 'קונסרבטריון'; sfx('note');
+    }
+    const d = b.dive, sp = this.easy ? 430 * EASY_SLOW : 430;
+    if (d.leg === 0) { // flaps up as a warning, then locks on where the hero stands
+      d.wait -= dt; d.y -= 40 * dt; d.face = Math.sign(p.x - d.x) || d.face;
+      if (d.wait > 0) return;
+      const ty = this.L.topY - 64; d.path = [{ x: p.x, y: ty }, { x: p.x + d.face * 90, y: ty }, { x: p.x + d.face * 170, y: ty - 110 }, home]; d.leg = 1; sfx('throw');
+    }
+    const to = d.path[d.leg - 1], dx = to.x - d.x, dy = to.y - d.y, dist = Math.hypot(dx, dy), step = sp * dt;
+    if (dist > step) { d.x += (dx / dist) * step; d.y += (dy / dist) * step; if (Math.abs(dx) > 5) d.face = Math.sign(dx); }
+    else { d.x = to.x; d.y = to.y; if (++d.leg > d.path.length) { b.dive = null; b.diveWait = 0.8; return; } }
+    if (overlap(midBox(d.x, d.y, 30, 18), this.playerBox())) this.hurtPlayer();
   }
   // one lesson per volley: a hit makes that shot likelier, a dodge makes it rarer
   learnShot(volley, hit) {
@@ -675,7 +729,19 @@ export class Game {
     const vis = (y, m = 80) => y > cy - m && y < cy + H + m;
 
     for (const l of L.ladders) if (l.bottom > cy - 20 && l.top < cy + H + 20) this.world.drawLadder(c, l, t);
-    for (const pl of L.platforms) if (vis(pl.y)) this.world.drawPlatform(c, pl, t);
+    for (const pl of L.platforms) {
+      if (!vis(pl.y)) continue;
+      let x1 = pl.x1; // loose shelves are drawn on their own, so the floor is drawn around them
+      if (!pl.float) for (const q of this.traps.filter((q) => q.kind === 'shelf' && q.y === pl.y && q.x > pl.x1 && q.x < pl.x2).sort((a, b) => a.x - b.x)) { this.world.drawPlatform(c, { ...pl, x1, x2: q.x - q.w / 2 }, t); x1 = q.x + q.w / 2; }
+      this.world.drawPlatform(c, { ...pl, x1 }, t);
+    }
+    for (const q of this.traps) {
+      if (!vis(q.y)) continue;
+      if (q.kind === 'swamp') { A.drawSwamp(c, q, t, false); A.drawSwamp(c, q, t, true); }
+      else if (q.kind === 'hole') A.drawFloorHole(c, q, t, this.holeOpen(q));
+      else if (q.kind === 'manhole') A.drawManhole(c, q, t);
+      else if (!q.broken) { c.save(); c.translate(q.x, q.y + 5); c.rotate(Math.sin(t * (q.stand > 0 ? 45 : 2.2)) * 0.02 + 0.025); this.world.drawPlatform(c, { x1: -q.w / 2 + 3, x2: q.w / 2 - 3, y: 0 }, t); c.restore(); }
+    }
     for (const d of L.decor) if (vis(d.y)) this.world.drawDecor(c, d, t);
 
     if (this.portal) A.drawPortal(c, this.portal.x, this.portal.y, t, this.portal.open);
@@ -703,7 +769,7 @@ export class Game {
     for (const e of this.enemies) {
       if (e.hp <= 0 || !vis(e.y)) continue;
       if (e.flash > 0 && Math.floor(t * 40) % 2) continue;
-      A.ENEMY_DRAW[e.type](c, e.x, e.y, e.dir, e.t, e.v, e.throwT > 0, e.whipT);
+      A.ENEMY_DRAW[e.type](c, e.x, e.y, e.dir, e.t, e.v, e.throwT > 0, e.whipT, e.near);
       if (e.sayT > 0) this.bubble(c, e.x, e.y - 115, e.say, t);
     }
     this.enemies = this.enemies.filter((e) => e.hp > 0);
@@ -726,10 +792,11 @@ export class Game {
       if (!(b.flash > 0 && Math.floor(t * 40) % 2)) {
         c.save();
         if (b.dead) { c.globalAlpha = Math.max(0, 1 - b.deathT / 1.6); c.translate(rand(-4, 4), b.deathT * 20); }
-        A.BOSS_DRAW[b.type](c, b.x, b.y, b.face, b.t, k, b.parrotT > 0);
+        A.BOSS_DRAW[b.type](c, b.x, b.y, b.face, b.t, k, b.dive ? 'away' : b.parrotT > 0 ? 'open' : '');
         c.restore();
       }
       if (b.tauntT > 0 && !b.dead) this.bubble(c, b.x + b.face * 30, b.y - BOSS[b.type].h - 30, b.taunt, t);
+      if (b.dive && !b.dead) { c.save(); c.translate(b.dive.x, b.dive.y); c.scale(b.dive.face * 1.9, 1.9); c.rotate(0.9); A.drawParrot(c, 0, 5, t, true); c.restore(); }
       if (b.parrotT > 0 && !b.dead) this.bubble(c, b.x - b.face * 40, b.y - 262, `${b.parrotSay}! ${b.parrotSay}!`, t);
     }
 
@@ -737,12 +804,15 @@ export class Game {
       const shooting = p.shootT > 0 ? (p.aimUp ? 'up' : true) : false;
       const st = this.state === 'dying' || p.hurtT > 0 ? 'hurt' : this.state === 'rescue' ? 'cheer' : this.state === 'clear' ? 'cheer' : p.state;
       const exp = st === 'hurt' ? 'hurt' : shooting ? 'focus' : st === 'jump' ? 'wow' : 'happy';
+      const mud = p.onGround && !p.climbing && this.trapUnder(), sink = mud && mud.kind === 'swamp' ? 7 + mud.stand * 20 : 0;
       c.save();
+      if (sink) { c.beginPath(); c.rect(p.x - 200, p.y - 300, 400, 314); c.clip(); c.translate(0, sink); }
       if (this.state === 'dying') { c.translate(p.x, p.y - 40); c.rotate(p.rot); c.translate(-p.x, -(p.y - 40)); }
       if (this.state === 'clear') { const s = Math.max(0, 1 - this.stateT / 1.2); c.translate(p.x, p.y - 40); c.rotate(this.stateT * 8); c.scale(s, s); c.translate(-p.x, -(p.y - 40)); }
       const gradCap = this.state === 'rescue' && this.stateT > 1.2;
       A.drawPerson(c, p.x, p.y, p.face, (A.LEVEL_HERO[L.def.key] || A.HEROES)[this.hero], A.heroPose(st, p.phase, t, shooting), { t, s: HERO_S, speed: Math.abs(p.vx), shooting, expression: exp, blink: p.blink > 0, gradCap });
       c.restore();
+      if (sink) A.drawSwamp(c, mud, t, true);
       if (p.shield > 0) A.drawShield(c, p.x, p.y, t);
     }
 
