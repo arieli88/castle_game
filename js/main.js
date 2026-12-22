@@ -4,6 +4,7 @@ import { createInput } from './input.js';
 import { initAudio, sfx, playMusic, toggleMute, isMuted } from './audio.js';
 import { online, cleanNickname, signIn, saveScore, topScores, myRank } from './firebase.js';
 import { HEROES, drawPerson, heroPose } from './art.js';
+import { LEVELS } from './levels.js';
 
 const $ = (s) => document.querySelector(s);
 const input = createInput(document);
@@ -88,7 +89,7 @@ function startGame() {
   }
   // dev only: http://localhost:5173/?level=2 starts at level 2 (ignored on the hosted site)
   const dev = location.hostname === 'localhost' ? Number(new URLSearchParams(location.search).get('level')) : 0;
-  const level = Number.isInteger(dev) && dev >= 1 && dev <= 5 ? dev - 1 : 0;
+  const level = Number.isInteger(dev) && dev >= 1 && dev <= LEVELS.length ? dev - 1 : 0;
   requestAnimationFrame(() => { game.resize(); game.start(prefs.hero, prefs.rescue, level, document.body.classList.contains('touch')); });
 }
 
@@ -103,7 +104,7 @@ $('#btn-pause').addEventListener('click', (e) => { game.setPaused(true); e.curre
 $('#resume').addEventListener('click', () => game.setPaused(false));
 $('#quit').addEventListener('click', () => { game.quit(); $('#pause').hidden = true; show('start'); playMusic('menu'); });
 // cheats: press = (or +) and - (together or one after the other), then within 2 s a top-row digit:
-// 1-5 jumps to that level, 0 toggles god mode. Key repeat keeps held keys fresh.
+// 1-6 jumps to that level, 0 toggles god mode. Key repeat keeps held keys fresh.
 const cheatT = { plus: -1e9, minus: -1e9 };
 addEventListener('keydown', (e) => {
   const now = performance.now();
@@ -115,7 +116,7 @@ addEventListener('keydown', (e) => {
   if (!d) return;
   cheatT.plus = cheatT.minus = -1e9;
   if (d === '0') game.toggleGod();
-  else if (d >= '1' && d <= '5') game.skipTo(Number(d) - 1);
+  else if (d >= '1' && Number(d) <= LEVELS.length) game.skipTo(Number(d) - 1);
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden && game.running) game.setPaused(true); });
 
@@ -152,7 +153,7 @@ async function renderBoard(el, mine) {
     const li = document.createElement('li');
     if (mine && !marked && r.nickname === mine.nickname) { li.className = 'mine'; marked = true; }
     const cell = (cls, text) => Object.assign(document.createElement('span'), { className: cls, textContent: text });
-    li.append(cell('rank', String(i + 1)), cell('name', r.nickname), cell('lvl', r.level >= 5 ? 'שלב 5 🏰' : `שלב ${r.level}`), cell('pts', Number(r.score).toLocaleString('en-US')));
+    li.append(cell('rank', String(i + 1)), cell('name', r.nickname), cell('lvl', `שלב ${r.level}${r.level >= LEVELS.length ? ' 🏰' : ''}`), cell('pts', Number(r.score).toLocaleString('en-US')));
     el.append(li);
   });
   // players outside the top list see their place in a badge above the table

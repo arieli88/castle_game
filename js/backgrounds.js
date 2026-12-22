@@ -12,6 +12,20 @@ function glowDot(ctx, x, y, r, color) {
   ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2);
 }
 
+// shouts floating over the background
+function floatShouts(ctx, t, lines) {
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = 'rtl'; ctx.lineJoin = 'round';
+  for (let i = 0; i < 6; i++) {
+    const cyc = t * 0.55 + i * 0.53, n = Math.floor(cyc), k = cyc - n;
+    const x = 90 + hash(n * 7 + i) * (W - 180), y = 90 + hash(n * 3 + i * 11) * (H - 220) - k * 30, size = 22 + hash(n + i) * 18;
+    ctx.globalAlpha = Math.sin(k * Math.PI) * 0.4;
+    ctx.font = `900 ${size}px Rubik, Arial`; ctx.lineWidth = 5; ctx.strokeStyle = OUT;
+    const msg = lines[Math.floor(hash(n * 5 + i) * lines.length)];
+    ctx.strokeText(msg, x, y); ctx.fillStyle = '#fff6e0'; ctx.fillText(msg, x, y);
+  }
+  ctx.globalAlpha = 1;
+}
+
 export function makeWorld(key, L) {
   const camMax = L.height - H;
   const rng = mulberry32(L.def.seed * 97);
@@ -400,17 +414,58 @@ export function makeWorld(key, L) {
         }
       });
       ctx.globalAlpha = 1;
-      // shouts floating over the background
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = 'rtl'; ctx.lineJoin = 'round';
-      for (let i = 0; i < 6; i++) {
-        const cyc = t * 0.55 + i * 0.53, n = Math.floor(cyc), k = cyc - n;
-        const x = 90 + hash(n * 7 + i) * (W - 180), y = 90 + hash(n * 3 + i * 11) * (H - 220) - k * 30, size = 22 + hash(n + i) * 18;
-        ctx.globalAlpha = Math.sin(k * Math.PI) * 0.4;
-        ctx.font = `900 ${size}px Rubik, Arial`; ctx.lineWidth = 5; ctx.strokeStyle = OUT;
-        const msg = SHOUTS[Math.floor(hash(n * 5 + i) * SHOUTS.length)];
-        ctx.strokeText(msg, x, y); ctx.fillStyle = '#fff6e0'; ctx.fillText(msg, x, y);
+      floatShouts(ctx, t, SHOUTS);
+    };
+  }
+
+  if (key === 'farm') {
+    const clouds = Array.from({ length: 7 }, (_, i) => ({ x: i * 160 + rng() * 60, y: 40 + rng() * 190, s: 0.7 + rng() * 0.7 }));
+    const hill = (ctx, y, amp, f, ph, col) => { ctx.beginPath(); ctx.moveTo(0, H + 700); for (let x = 0; x <= W; x += 24) ctx.lineTo(x, y + Math.sin(x * f + ph) * amp); ctx.lineTo(W, H + 700); ctx.closePath(); ctx.fillStyle = col; ctx.fill(); };
+    const grazing = Array.from({ length: 7 }, (_, i) => ({ x: 40 + i * 135 + rng() * 50, y: rng() * 26, s: 0.8 + rng() * 0.4 }));
+    const SHOUTS = ['אני לא גר בחווה', 'דו חוגי לנצח', 'קונסרבטריון'];
+    world.drawBack = (ctx, camY, t) => {
+      const g = ctx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, '#3f9be8'); g.addColorStop(0.65, '#a9dcf5'); g.addColorStop(1, '#fbe9b8');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+      ctx.save(); ctx.globalCompositeOperation = 'lighter'; glowDot(ctx, 170, 95 + par(camY, 0.04), 130, 'rgba(255,240,170,.6)'); ctx.restore();
+      ctx.fillStyle = '#fff3b8'; ctx.beginPath(); ctx.arc(170, 95 + par(camY, 0.04), 38, 0, TAU); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.75)';
+      clouds.forEach((c) => { const x = ((c.x + t * 8 * c.s) % (W + 180)) - 90, y = c.y + par(camY, 0.06); ctx.beginPath(); ctx.arc(x, y, 24 * c.s, 0, TAU); ctx.arc(x + 26 * c.s, y - 10 * c.s, 30 * c.s, 0, TAU); ctx.arc(x + 58 * c.s, y, 22 * c.s, 0, TAU); ctx.fill(); });
+      // hills around the valley, then a patchwork of fields
+      hill(ctx, H * 0.62 + par(camY, 0.1), 34, 0.006, 1, '#7fa7a0'); hill(ctx, H * 0.7 + par(camY, 0.13), 22, 0.009, 3, '#6f9c62');
+      const fy = H * 0.76 + par(camY, 0.18), cols = ['#d8b84a', '#7fb04a', '#b98a4a', '#98c25a', '#e3cc6a'];
+      ctx.fillStyle = '#7fb04a'; ctx.fillRect(0, fy, W, 700);
+      for (let k = 0; k < 10; k++) {
+        const a = k * (W / 10), sk = (a - W / 2) * 0.35;
+        ctx.beginPath(); ctx.moveTo(a, fy); ctx.lineTo(a + W / 10, fy); ctx.lineTo(a + W / 10 + sk + 34, fy + 120); ctx.lineTo(a + sk, fy + 120); ctx.closePath(); ctx.fillStyle = cols[k % 5]; ctx.fill();
+        ctx.strokeStyle = 'rgba(70,60,20,.22)'; ctx.lineWidth = 2; ctx.beginPath(); for (let q = 1; q < 5; q++) { ctx.moveTo(a + q * 19, fy); ctx.lineTo(a + q * 19 + sk + q * 7, fy + 120); } ctx.stroke();
       }
+      // farmyard: barn, silo, sign, tractor and grazing cows
+      const by = H + 6 + par(camY, 0.3);
+      ctx.fillStyle = '#8fbf55'; ctx.fillRect(0, by - 92, W, 700);
+      ctx.globalAlpha = 0.85;
+      ctx.fillStyle = '#b8bdd6'; ctx.fillRect(272, by - 250, 46, 165); ctx.beginPath(); ctx.arc(295, by - 250, 23, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = 'rgba(70,75,110,.35)'; for (let q = 0; q < 6; q++) ctx.fillRect(272, by - 232 + q * 26, 46, 3);
+      ctx.fillStyle = '#b53a34'; ctx.fillRect(70, by - 190, 190, 105);
+      ctx.beginPath(); ctx.moveTo(56, by - 188); ctx.lineTo(96, by - 250); ctx.lineTo(234, by - 250); ctx.lineTo(274, by - 188); ctx.closePath(); ctx.fillStyle = '#6e2622'; ctx.fill();
+      ctx.fillStyle = '#5a1f1c'; ctx.fillRect(128, by - 155, 74, 70);
+      ctx.strokeStyle = '#fbe9d8'; ctx.lineWidth = 4; ctx.strokeRect(128, by - 155, 74, 70); ctx.beginPath(); ctx.moveTo(128, by - 155); ctx.lineTo(202, by - 85); ctx.moveTo(202, by - 155); ctx.lineTo(128, by - 85); ctx.stroke();
+      ctx.fillStyle = '#6b3f22'; ctx.fillRect(478, by - 150, 7, 70); ctx.fillRect(655, by - 150, 7, 70);
+      rrect(ctx, 440, by - 206, 260, 62, 6); ctx.fillStyle = '#a8703f'; ctx.fill(); ctx.strokeStyle = '#5b3416'; ctx.lineWidth = 4; ctx.stroke();
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = 'rtl'; ctx.fillStyle = '#fff6e0';
+      ctx.font = '900 26px Rubik, Arial'; ctx.fillText('גבעת אלה', 570, by - 186); ctx.font = '700 16px Rubik, Arial'; ctx.fillText('עמק יזראעל', 570, by - 160);
+      const tx = 780 + Math.sin(t * 0.25) * 60;
+      ctx.fillStyle = '#2f9e44'; rrect(ctx, tx, by - 128, 74, 28, 5); ctx.fill(); ctx.fillRect(tx + 4, by - 162, 34, 36); ctx.fillStyle = 'rgba(200,235,255,.8)'; ctx.fillRect(tx + 9, by - 157, 24, 20);
+      ctx.fillStyle = '#333'; ctx.fillRect(tx + 58, by - 148, 5, 22);
+      for (const [wx, wr] of [[18, 22], [62, 13]]) { ctx.fillStyle = '#241d2a'; ctx.beginPath(); ctx.arc(tx + wx, by - 86 - wr, wr, 0, TAU); ctx.fill(); ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.arc(tx + wx, by - 86 - wr, wr * 0.45, 0, TAU); ctx.fill(); }
+      grazing.forEach((c) => {
+        const x = c.x, y = by - 58 + c.y, s = c.s;
+        ctx.fillStyle = '#f7f2ea'; rrect(ctx, x, y - 20 * s, 34 * s, 16 * s, 7); ctx.fill(); ctx.fillRect(x + 4 * s, y - 6 * s, 4 * s, 10 * s); ctx.fillRect(x + 25 * s, y - 6 * s, 4 * s, 10 * s);
+        ctx.beginPath(); ctx.arc(x + 38 * s, y - 8 * s + Math.sin(t * 2 + x) * 2, 6 * s, 0, TAU); ctx.fill();
+        ctx.fillStyle = '#4a3a34'; ctx.beginPath(); ctx.arc(x + 11 * s, y - 14 * s, 5 * s, 0, TAU); ctx.arc(x + 25 * s, y - 11 * s, 4 * s, 0, TAU); ctx.fill();
+      });
       ctx.globalAlpha = 1;
+      floatShouts(ctx, t, SHOUTS);
     };
   }
 
@@ -464,7 +519,7 @@ export function makeWorld(key, L) {
   // ---------- platforms / ladders / decor ----------
   world.drawPlatform = (ctx, p, t) => {
     const { x1, x2, y } = p, w = x2 - x1, h = p.float ? 16 : PLAT_H;
-    if (key === 'forest') {
+    if (key === 'forest' || key === 'farm') {
       rrect(ctx, x1, y, w, h, 8);
       const g = ctx.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, '#8a5a35'); g.addColorStop(1, '#4a2a18');
       ctx.fillStyle = g; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = OUT; ctx.stroke();
@@ -506,7 +561,7 @@ export function makeWorld(key, L) {
 
   world.drawLadder = (ctx, l, t) => {
     const top = l.top - 4, bot = l.bottom, x = l.x;
-    const wood = key === 'campus' || key === 'night';
+    const wood = key === 'campus' || key === 'night' || key === 'farm';
     const rail = key === 'forest' ? '#2f9e44' : wood ? '#8a5530' : key === 'cave' ? '#d9b98a' : '#8b90ad';
     const rung = key === 'forest' ? '#51cf66' : wood ? '#b07a45' : key === 'cave' ? '#e8d1a8' : '#b8bdd6';
     ctx.lineCap = 'round';
@@ -600,6 +655,20 @@ export function makeWorld(key, L) {
         for (const [dx, dy] of [[-8, -6], [8, -6], [0, -16]]) { ctx.beginPath(); ctx.ellipse(x + dx, y + dy, 10, 6, 0, 0, TAU); ctx.fillStyle = '#1d1b22'; ctx.fill(); ctx.strokeStyle = OUT; ctx.lineWidth = 1.5; ctx.stroke(); }
         ctx.beginPath(); ctx.moveTo(x - 7, y - 20); ctx.quadraticCurveTo(x + Math.sin(t * 13 + v) * 4, y - 46, x + 7, y - 20); ctx.closePath(); ctx.fillStyle = '#ff8a1f'; ctx.fill();
         ctx.beginPath(); ctx.moveTo(x - 3, y - 20); ctx.quadraticCurveTo(x + Math.sin(t * 17 + v) * 2, y - 34, x + 3, y - 20); ctx.closePath(); ctx.fillStyle = '#ffe066'; ctx.fill();
+      }
+    } else if (key === 'farm') {
+      ctx.strokeStyle = OUT; ctx.lineWidth = 1.8;
+      if (kind === 0) { // round hay bale
+        ctx.beginPath(); ctx.arc(x, y - 17, 16, 0, TAU); ctx.fillStyle = '#e8c25a'; ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#a87f28'; ctx.beginPath(); for (let a = 0; a < 14; a += 0.4) ctx.lineTo(x + Math.cos(a) * a, y - 17 + Math.sin(a) * a); ctx.stroke();
+      } else if (kind === 1) { // milk can
+        rrect(ctx, x - 9, y - 24, 18, 23, 4); ctx.fillStyle = '#c7ccd9'; ctx.fill(); ctx.stroke(); rrect(ctx, x - 6, y - 32, 12, 9, 2); ctx.fillStyle = '#9aa0b5'; ctx.fill(); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.fillRect(x - 5, y - 20, 3, 14);
+      } else { // sunflower
+        const sw = Math.sin(t * 2 + v) * 2;
+        ctx.strokeStyle = '#2f9e44'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x, y - 3); ctx.quadraticCurveTo(x, y - 20, x + sw, y - 36); ctx.stroke();
+        ctx.fillStyle = '#ffc21f'; for (let k = 0; k < 9; k++) { const a = (k / 9) * TAU; ctx.beginPath(); ctx.ellipse(x + sw + Math.cos(a) * 9, y - 38 + Math.sin(a) * 9, 5, 3, a, 0, TAU); ctx.fill(); }
+        ctx.beginPath(); ctx.arc(x + sw, y - 38, 6, 0, TAU); ctx.fillStyle = '#5b3416'; ctx.fill();
       }
     } else if (key === 'cave') {
       const hue = (v * 13 + t * 40) % 360;
