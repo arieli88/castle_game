@@ -1086,10 +1086,10 @@ export function drawPoliceHorse(ctx, x, y, face, t, k) {
   // mane
   ctx.beginPath(); ctx.moveTo(30, -114); for (let i = 0; i <= 6; i++) ctx.lineTo(32 + i * 5.5 + (i % 2 ? -7 : 0), -118 - i * 8 + Math.sin(t * 6 + i) * 2); ctx.lineTo(66, -168); ctx.quadraticCurveTo(48, -146, 38, -110); ctx.closePath(); fs(ctx, mane, 2);
   // police saddle cloth
-  rrect(ctx, -28, -122, 46, 34, 5); fs(ctx, '#1b2d55', 2.2);
-  ctx.fillStyle = '#ffd23f'; ctx.fillRect(-28, -96, 46, 4);
-  ctx.font = '800 10px Rubik, Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = 'rtl'; ctx.fillStyle = '#fff';
-  ctx.save(); ctx.scale(face, 1); ctx.fillText('משטרה', -5 * face, -108); ctx.restore();
+  rrect(ctx, -32, -122, 58, 56, 5); fs(ctx, '#1b2d55', 2.2); // hangs below the rider's leg, so the text stays visible
+  ctx.fillStyle = '#ffd23f'; ctx.fillRect(-31, -72, 56, 4);
+  ctx.font = '900 16px Rubik, Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = 'rtl'; ctx.fillStyle = '#fff';
+  ctx.save(); ctx.scale(face, 1); ctx.fillText('משטרה', -3 * face, -83); ctx.restore();
   // water tank and hose
   rrect(ctx, -56, -126, 22, 30, 7); fs(ctx, '#c7ccd9', 2); ctx.fillStyle = '#5cc8ff'; ctx.fillRect(-52, -110, 14, 10);
   // rider holding the nozzle forward
