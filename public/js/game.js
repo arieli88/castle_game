@@ -81,6 +81,7 @@ export class Game {
   start(hero, rescue, level = 0, easy = false) {
     this.hero = hero; this.rescue = rescue; this.easy = easy;
     this.score = 0; this.lives = easy ? 5 : 4; this.levelIdx = level; this.god = false; this.cheated = false;
+    this.aimSkill = { straight: 1, lead: 1, low: 1, triple: 1 }; // what works on this player; carries over from boss to boss
     this.in.reset(); this.paused = false;
     this.load(level);
     this.running = true;
@@ -392,14 +393,9 @@ export class Game {
       if (Math.random() < 0.6) { const list = TAUNTS[b.type]; b.taunt = list[Math.floor(Math.random() * list.length)]; b.tauntT = 2; }
     }
     b.shotTimer -= dt;
-    // the boss only shoots at its own floor; every third shot is a triple
+    // the boss only shoots at its own floor
     if (b.shotTimer <= 0 && p.y <= this.L.topY + 4) {
-      const sx = b.x + b.face * 30, sy = b.y - BOSS[b.type].h * 0.7;
-      const dx = p.x - sx, dy = p.y - 62 - sy, d = Math.hypot(dx, dy) || 1, sp = 270; // aims at head height: crouch to dodge
-      b.shotN = (b.shotN || 0) + 1;
-      for (const a of b.shotN % 3 === 0 ? [-0.3, 0, 0.3] : [0]) {
-        this.shots.push({ x: sx, y: sy, vx: (Math.cos(a) * dx - Math.sin(a) * dy) / d * sp, vy: (Math.sin(a) * dx + Math.cos(a) * dy) / d * sp, kind: BOSS[b.type].shot, txt: BINARY[Math.floor(Math.random() * BINARY.length)], life: 5 });
-      }
+      this.bossShoot();
       b.shotTimer = rand(1.6, 2.8) * (phase2 ? 0.7 : 1);
       sfx('throw');
     }
@@ -409,6 +405,45 @@ export class Game {
     if (overlap(b.box, this.playerBox())) this.hurtPlayer();
   }
 
+  // picks the shot that fits what the player is doing now, weighted by what has hit this player so far
+  pickShot() {
+    const p = this.p, b = this.boss, recent = (b.recent ||= []);
+    const fit = {
+      straight: p.crouch ? 0.2 : 1, // head height: crouch to dodge
+      // where the player is running to: jump to dodge. Someone running away is nearly as fast as the shot
+      lead: Math.abs(p.vx) < 60 || p.crouch ? 0.2 : p.vx * (b.x - p.x) > 0 ? 2.5 : 1,
+      low: p.crouch ? 3 : 0.5, // knee height: jump to dodge
+      triple: recent.includes('triple') ? 0 : p.onGround ? 0.7 : 1.8, // never more than one in three shots
+    };
+    const kinds = Object.keys(fit), w = kinds.map((k) => fit[k] * this.aimSkill[k] * (recent[1] === k ? 0.4 : 1));
+    let roll = Math.random() * w.reduce((sum, v) => sum + v, 0);
+    const kind = kinds.find((k, i) => (roll -= w[i]) < 0) || 'straight';
+    b.recent = [...recent, kind].slice(-2);
+    return kind;
+  }
+  bossShoot() {
+    const p = this.p, b = this.boss, kind = this.pickShot(), sp = 270;
+    const sx = b.x + b.face * 30, sy = b.y - BOSS[b.type].h * 0.7;
+    let tx = p.x, ty = p.y - 62;
+    if (kind === 'low') ty = this.L.topY - 24;
+    if (kind === 'lead') {
+      // time until shot and player meet; running at the boss shortens it, running away stretches it
+      const real = this.easy ? sp * EASY_SLOW : sp, away = p.vx * Math.sign(p.x - sx);
+      const flight = Math.min(1.2, Math.abs(p.x - sx) / Math.max(60, real - away));
+      tx = clamp(p.x + p.vx * flight, 16, this.L.width - 16); ty = this.L.topY - 62;
+    }
+    const dx = tx - sx, dy = ty - sy, d = Math.hypot(dx, dy) || 1, volley = { kind, done: false };
+    for (const a of kind === 'triple' ? [-0.3, 0, 0.3] : [0]) {
+      this.shots.push({ x: sx, y: sy, vx: (Math.cos(a) * dx - Math.sin(a) * dy) / d * sp, vy: (Math.sin(a) * dx + Math.cos(a) * dy) / d * sp, kind: BOSS[b.type].shot, txt: BINARY[Math.floor(Math.random() * BINARY.length)], life: 5, volley });
+    }
+  }
+  // one lesson per volley: a hit makes that shot likelier, a dodge makes it rarer
+  learnShot(volley, hit) {
+    if (volley.done) return;
+    volley.done = true;
+    this.aimSkill[volley.kind] = clamp(this.aimSkill[volley.kind] * (hit ? 1.5 : 0.8), 0.4, 2.5);
+  }
+
   updateExtras(dt) {
     const p = this.p, L = this.L, pb = this.playerBox(), cy = this.cam.y;
     // enemy projectiles
@@ -416,7 +451,8 @@ export class Game {
     for (const s of this.shots) {
       if (s.g) s.vy += s.g * shotDt;
       s.x += s.vx * shotDt; s.y += s.vy * shotDt; s.life -= shotDt;
-      if (inBox(s.x, s.y, pb, 4)) { s.life = 0; this.hurtPlayer(); }
+      if (inBox(s.x, s.y, pb, 4)) { s.life = 0; if (s.volley && p.inv <= 0) this.learnShot(s.volley, true); this.hurtPlayer(); }
+      else if (s.volley && (s.x - p.x) * Math.sign(s.vx) > 30) this.learnShot(s.volley, false); // flew past the player
     }
     this.shots = this.shots.filter((s) => s.life > 0);
     if (L.def.protest) { this.shoutT -= dt; if (this.shoutT <= 0) { sfx('shout'); this.shoutT = rand(1.4, 2.8); } }
