@@ -453,7 +453,7 @@ export function makeWorld(key, L) {
       ctx.fillStyle = '#6b3f22'; ctx.fillRect(478, by - 150, 7, 70); ctx.fillRect(655, by - 150, 7, 70);
       rrect(ctx, 440, by - 206, 260, 62, 6); ctx.fillStyle = '#a8703f'; ctx.fill(); ctx.strokeStyle = '#5b3416'; ctx.lineWidth = 4; ctx.stroke();
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = 'rtl'; ctx.fillStyle = '#fff6e0';
-      ctx.font = '900 26px Rubik, Arial'; ctx.fillText('גבעת אלה', 570, by - 186); ctx.font = '700 16px Rubik, Arial'; ctx.fillText('עמק יזראעל', 570, by - 160);
+      ctx.font = '900 26px Rubik, Arial'; ctx.fillText('גבעת אלה', 570, by - 186); ctx.font = '700 16px Rubik, Arial'; ctx.fillText('עמק יזרעאל', 570, by - 160);
       const tx = 780 + Math.sin(t * 0.25) * 60;
       ctx.fillStyle = '#2f9e44'; rrect(ctx, tx, by - 128, 74, 28, 5); ctx.fill(); ctx.fillRect(tx + 4, by - 162, 34, 36); ctx.fillStyle = 'rgba(200,235,255,.8)'; ctx.fillRect(tx + 9, by - 157, 24, 20);
       ctx.fillStyle = '#333'; ctx.fillRect(tx + 58, by - 148, 5, 22);
